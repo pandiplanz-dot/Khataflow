@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 import { ChevronRight, Scale, TrendingUp, Wallet } from 'lucide-react';
 
-const REPORTS = [
+const REPORTS: { route: string; params?: string; title: string; description: string; icon: typeof Scale }[] = [
     {
         route: 'reports.profit-and-loss',
         title: 'Profit & Loss',

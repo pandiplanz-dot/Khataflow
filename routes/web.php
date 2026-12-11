@@ -77,6 +77,8 @@ Route::middleware(['auth'])->group(function () {
             Route::get('profit-and-loss', 'profitAndLoss')->name('profit-and-loss');
             Route::get('balance-sheet', 'balanceSheet')->name('balance-sheet');
             Route::get('trial-balance', 'trialBalance')->name('trial-balance');
+            Route::get('gst', 'gst')->name('gst');
+            Route::get('ageing/{kind}', 'ageing')->name('ageing')->whereIn('kind', ['receivables', 'payables']);
         });
         Route::get('expenses/{expense}/receipt', [ExpenseController::class, 'receipt'])->name('expenses.receipt');
 
