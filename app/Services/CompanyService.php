@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\DocumentSeries;
+use App\Models\PaymentMode;
 use App\Models\PaymentTerm;
 use App\Models\TaxRate;
 use App\Models\Unit;
@@ -32,6 +34,8 @@ class CompanyService
             $this->createDefaultPaymentTerms($company);
             $this->createDefaultTaxRates($company);
             $this->createDefaultUnits($company);
+            $this->createDefaultSeries($company);
+            $this->createDefaultPaymentModes($company);
 
             $owner->switchCompany($company);
             $owner->assignRole(config('khataflow.admin_role'));
@@ -102,6 +106,20 @@ class CompanyService
     {
         foreach (config('khataflow.default_units') as $name => $uqc) {
             Unit::create(['company_id' => $company->id, 'name' => $name, 'uqc' => $uqc]);
+        }
+    }
+
+    public function createDefaultSeries(Company $company): void
+    {
+        foreach (config('khataflow.document_series') as $type => $settings) {
+            DocumentSeries::create(['company_id' => $company->id, 'type' => $type] + $settings);
+        }
+    }
+
+    public function createDefaultPaymentModes(Company $company): void
+    {
+        foreach (config('khataflow.default_payment_modes') as $name) {
+            PaymentMode::create(['company_id' => $company->id, 'name' => $name]);
         }
     }
 

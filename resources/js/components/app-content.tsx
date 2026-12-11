@@ -7,7 +7,12 @@ interface AppContentProps extends React.ComponentProps<'div'> {
 
 export function AppContent({ variant = 'header', children, ...props }: AppContentProps) {
     if (variant === 'sidebar') {
-        return <SidebarInset {...props}>{children}</SidebarInset>;
+        // min-w-0 lets wide tables scroll inside their own box instead of widening the whole page.
+        return (
+            <SidebarInset className="min-w-0" {...props}>
+                {children}
+            </SidebarInset>
+        );
     }
 
     return (

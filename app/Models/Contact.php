@@ -59,13 +59,28 @@ class Contact extends Model
         return $this->belongsTo(PaymentTerm::class);
     }
 
+    /** "billing" or "shipping" address as text lines, for printing on documents. */
+    public function addressText(string $kind): ?string
+    {
+        $state = $this->{"{$kind}_state_id"} ? State::find($this->{"{$kind}_state_id"})?->name : null;
+        $lines = array_filter([
+            $this->{"{$kind}_address_line1"},
+            $this->{"{$kind}_address_line2"},
+            trim($this->{"{$kind}_city"}.' '.$this->{"{$kind}_pincode"}),
+            implode(', ', array_filter([$state, $this->{"{$kind}_country"} !== 'India' ? $this->{"{$kind}_country"} : null])),
+        ]);
+
+        return $lines ? implode("\n", $lines) : null;
+    }
+
     /**
      * Whether supplies to/from this contact are inter-state (IGST) for the given company.
-     * Overseas contacts are always inter-state; no place of supply means we cannot tell yet.
+     * Overseas and SEZ supplies are always inter-state under the IGST Act; no place of supply
+     * means we cannot tell yet.
      */
     public function isInterState(Company $company): ?bool
     {
-        if ($this->gst_treatment === 'overseas') {
+        if (in_array($this->gst_treatment, ['overseas', 'sez'], true)) {
             return true;
         }
 

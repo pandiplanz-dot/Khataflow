@@ -166,6 +166,27 @@ return [
         'Hour' => 'OTH',
     ],
 
+    /*
+    | Document numbering a new company starts with. Prefix, padding and the yearly reset
+    | are editable under Organization → Invoice settings. With "reset_yearly" the number
+    | includes the financial year and restarts at 1 each year: INV-2026-27/0001.
+    */
+    'document_series' => [
+        'invoice' => ['prefix' => 'INV-', 'padding' => 4, 'reset_yearly' => true],
+        'payment' => ['prefix' => 'PAY-', 'padding' => 4, 'reset_yearly' => true],
+    ],
+
+    // How customers pay. Each company can add, rename or delete them.
+    'default_payment_modes' => ['Bank transfer', 'UPI', 'Cash', 'Cheque', 'Card'],
+
+    'invoice_statuses' => [
+        'draft' => 'Draft',
+        'sent' => 'Sent',
+        'partially_paid' => 'Partially paid',
+        'paid' => 'Paid',
+        'void' => 'Void',
+    ],
+
     'currencies' => [
         'INR' => 'Indian Rupee (₹)',
     ],

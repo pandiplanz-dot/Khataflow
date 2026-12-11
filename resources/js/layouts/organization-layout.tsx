@@ -13,6 +13,8 @@ const items: NavItem[] = [
     { title: 'Payment terms', url: '/organization/payment-terms', permission: 'company.manage' },
     { title: 'Taxes', url: '/organization/tax-rates', permission: 'company.manage' },
     { title: 'Units', url: '/organization/units', permission: 'company.manage' },
+    { title: 'Invoice settings', url: '/organization/invoice-settings', permission: 'company.manage' },
+    { title: 'Payment modes', url: '/organization/payment-modes', permission: 'company.manage' },
 ];
 
 export default function OrganizationLayout({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {

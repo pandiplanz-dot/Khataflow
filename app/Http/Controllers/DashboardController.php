@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Invoice;
+use App\Models\Payment;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Receivables, sales and collections of the current company, worked out live from invoices and payments.
+ */
+class DashboardController extends Controller
+{
+    public function __invoke(Request $request): Response
+    {
+        if (! $request->user()->can('dashboard.view')) {
+            return Inertia::render('dashboard', ['stats' => null]);
+        }
+
+        $company = $request->user()->currentCompany;
+        $today = today();
+        $monthStart = $today->copy()->startOfMonth();
+        $issued = fn () => Invoice::whereNotIn('status', [Invoice::DRAFT, Invoice::VOID]);
+
+        // Last six months, oldest first, including months with no activity.
+        $months = collect(range(5, 0))->map(fn ($back) => $monthStart->copy()->subMonthsNoOverflow($back));
+        $from = $months->first()->toDateString();
+        $sales = $issued()->where('invoice_date', '>=', $from)
+            ->selectRaw("DATE_FORMAT(invoice_date, '%Y-%m') as ym, SUM(total) as amount")->groupBy('ym')->pluck('amount', 'ym');
+        $collected = Payment::where('payment_date', '>=', $from)
+            ->selectRaw("DATE_FORMAT(payment_date, '%Y-%m') as ym, SUM(amount) as amount")->groupBy('ym')->pluck('amount', 'ym');
+
+        // Unpaid balances by how many days past due they are.
+        $aging = Invoice::unpaid()->selectRaw('
+            SUM(CASE WHEN due_date >= ? THEN balance_due ELSE 0 END) as current_due,
+            SUM(CASE WHEN DATEDIFF(?, due_date) BETWEEN 1 AND 15 THEN balance_due ELSE 0 END) as d1_15,
+            SUM(CASE WHEN DATEDIFF(?, due_date) BETWEEN 16 AND 30 THEN balance_due ELSE 0 END) as d16_30,
+            SUM(CASE WHEN DATEDIFF(?, due_date) BETWEEN 31 AND 45 THEN balance_due ELSE 0 END) as d31_45,
+            SUM(CASE WHEN DATEDIFF(?, due_date) > 45 THEN balance_due ELSE 0 END) as d45_plus
+        ', array_fill(0, 5, $today->toDateString()))->first();
+
+        $fyStart = $today->copy()->month($company->fy_start_month ?: 4)->startOfMonth();
+        if ($fyStart->gt($today)) {
+            $fyStart->subYear();
+        }
+
+        return Inertia::render('dashboard', [
+            'stats' => [
+                'receivables' => (string) Invoice::unpaid()->sum('balance_due'),
+                'overdue' => (string) Invoice::overdue()->sum('balance_due'),
+                'overdueCount' => Invoice::overdue()->count(),
+                'salesThisMonth' => (string) $issued()->where('invoice_date', '>=', $monthStart)->sum('total'),
+                'collectedThisMonth' => (string) Payment::where('payment_date', '>=', $monthStart)->sum('amount'),
+                'salesThisYear' => (string) $issued()->where('invoice_date', '>=', $fyStart)->sum('total'),
+                'financialYear' => $company->financialYear($today),
+                'monthly' => $months->map(fn ($m) => [
+                    'month' => $m->format('M Y'),
+                    'sales' => (float) ($sales[$m->format('Y-m')] ?? 0),
+                    'collected' => (float) ($collected[$m->format('Y-m')] ?? 0),
+                ])->values(),
+                'aging' => [
+                    ['label' => 'Not yet due', 'amount' => (float) $aging->current_due],
+                    ['label' => '1–15 days', 'amount' => (float) $aging->d1_15],
+                    ['label' => '16–30 days', 'amount' => (float) $aging->d16_30],
+                    ['label' => '31–45 days', 'amount' => (float) $aging->d31_45],
+                    ['label' => 'Over 45 days', 'amount' => (float) $aging->d45_plus],
+                ],
+                'topCustomers' => Invoice::unpaid()
+                    ->select('contact_id', DB::raw('MAX(customer_name) as name'), DB::raw('SUM(balance_due) as balance'), DB::raw('COUNT(*) as invoices'))
+                    ->groupBy('contact_id')->orderByDesc('balance')->limit(5)->get()
+                    ->map(fn ($r) => ['contact_id' => $r->contact_id, 'name' => $r->name, 'balance' => (string) $r->balance, 'invoices' => (int) $r->invoices]),
+                'recentInvoices' => Invoice::orderByDesc('invoice_date')->orderByDesc('id')->limit(5)
+                    ->get(['id', 'invoice_number', 'invoice_date', 'due_date', 'customer_name', 'total', 'balance_due', 'status']),
+            ],
+        ]);
+    }
+}

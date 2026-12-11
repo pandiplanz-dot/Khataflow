@@ -3,14 +3,33 @@ import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
-import { Building2, CalendarClock, LayoutGrid, Package, Percent, Ruler, ShieldCheck, Store, UserRound, Users } from 'lucide-react';
+import {
+    Building2,
+    CalendarClock,
+    FileText,
+    IndianRupee,
+    LayoutGrid,
+    Package,
+    Percent,
+    Receipt,
+    Ruler,
+    ShieldCheck,
+    Store,
+    UserRound,
+    Users,
+    Wallet,
+} from 'lucide-react';
 
 const mainNavItems: NavItem[] = [
     { title: 'Dashboard', url: '/dashboard', icon: LayoutGrid },
     { title: 'Items', url: '/items', icon: Package, permission: 'items.view' },
 ];
 
-const salesNavItems: NavItem[] = [{ title: 'Customers', url: '/customers', icon: UserRound, permission: 'customers.view' }];
+const salesNavItems: NavItem[] = [
+    { title: 'Customers', url: '/customers', icon: UserRound, permission: 'customers.view' },
+    { title: 'Invoices', url: '/invoices', icon: FileText, permission: 'invoices.view' },
+    { title: 'Payments received', url: '/payments', icon: IndianRupee, permission: 'payments.view' },
+];
 
 const purchasesNavItems: NavItem[] = [{ title: 'Vendors', url: '/vendors', icon: Store, permission: 'vendors.view' }];
 
@@ -21,6 +40,8 @@ const organizationNavItems: NavItem[] = [
     { title: 'Payment terms', url: '/organization/payment-terms', icon: CalendarClock, permission: 'company.manage' },
     { title: 'Taxes', url: '/organization/tax-rates', icon: Percent, permission: 'company.manage' },
     { title: 'Units', url: '/organization/units', icon: Ruler, permission: 'company.manage' },
+    { title: 'Invoice settings', url: '/organization/invoice-settings', icon: Receipt, permission: 'company.manage' },
+    { title: 'Payment modes', url: '/organization/payment-modes', icon: Wallet, permission: 'company.manage' },
 ];
 
 export function AppSidebar() {
