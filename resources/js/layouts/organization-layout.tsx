@@ -10,6 +10,7 @@ const items: NavItem[] = [
     { title: 'Company', url: '/organization/company', permission: 'company.manage' },
     { title: 'Users', url: '/organization/users', permission: 'users.view' },
     { title: 'Roles & permissions', url: '/organization/roles', permission: 'roles.view' },
+    { title: 'Payment terms', url: '/organization/payment-terms', permission: 'company.manage' },
 ];
 
 export default function OrganizationLayout({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {

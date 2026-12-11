@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\PaymentTerm;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,7 @@ class CompanyService
 
             $company->users()->attach($owner->id, ['is_owner' => true]);
             $this->createDefaultRoles($company);
+            $this->createDefaultPaymentTerms($company);
 
             $owner->switchCompany($company);
             $owner->assignRole(config('khataflow.admin_role'));
@@ -65,6 +67,18 @@ class CompanyService
             }
         } finally {
             setPermissionsTeamId($previousTeam);
+        }
+    }
+
+    public function createDefaultPaymentTerms(Company $company): void
+    {
+        foreach (config('khataflow.default_payment_terms') as $name => $days) {
+            PaymentTerm::create([
+                'company_id' => $company->id,
+                'name' => $name,
+                'days' => $days,
+                'is_default' => $name === config('khataflow.default_payment_term'),
+            ]);
         }
     }
 

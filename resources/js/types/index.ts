@@ -5,7 +5,34 @@ export interface CompanySummary {
     name: string;
     logo_url?: string | null;
     gstin?: string | null;
+    state_id?: number;
 }
+
+/** Laravel paginator as serialised by ->paginate(). */
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    links: { url: string | null; label: string; active: boolean }[];
+}
+
+export interface PaymentTerm {
+    id: number;
+    name: string;
+    days: number;
+}
+
+export interface GstTreatment {
+    label: string;
+    gstin: boolean;
+    place_of_supply: boolean;
+}
+
+export type ContactKind = 'customer' | 'vendor';
 
 export interface Auth {
     user: User;

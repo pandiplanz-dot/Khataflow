@@ -63,7 +63,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'user' => $user,
-            'company' => $company?->only(['id', 'name', 'logo_url', 'gstin']),
+            'company' => $company?->only(['id', 'name', 'logo_url', 'gstin', 'state_id']),
             'companies' => $user->companies()->orderBy('name')->get(['companies.id', 'companies.name'])
                 ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name]),
             'permissions' => $company ? $user->getAllPermissions()->pluck('name')->values() : [],

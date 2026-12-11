@@ -89,6 +89,30 @@ return [
         ],
     ],
 
+    // Payment terms a new company starts with. Each company can add, rename or delete them.
+    'default_payment_terms' => [
+        'Due on receipt' => 0,
+        'Net 15' => 15,
+        'Net 30' => 30,
+        'Net 45' => 45,
+        'Net 60' => 60,
+    ],
+    'default_payment_term' => 'Net 30',
+
+    /*
+    | GST treatment of a customer or vendor. These are legal categories under GST, so they
+    | live in code. "gstin" says whether a GSTIN is required; "place_of_supply" whether
+    | an Indian state must be chosen (not for overseas parties).
+    */
+    'gst_treatments' => [
+        'registered' => ['label' => 'Registered business (regular)', 'gstin' => true, 'place_of_supply' => true],
+        'composition' => ['label' => 'Registered business (composition)', 'gstin' => true, 'place_of_supply' => true],
+        'unregistered' => ['label' => 'Unregistered business', 'gstin' => false, 'place_of_supply' => true],
+        'consumer' => ['label' => 'Consumer', 'gstin' => false, 'place_of_supply' => true],
+        'sez' => ['label' => 'Special Economic Zone (SEZ)', 'gstin' => true, 'place_of_supply' => true],
+        'overseas' => ['label' => 'Overseas', 'gstin' => false, 'place_of_supply' => false],
+    ],
+
     'currencies' => [
         'INR' => 'Indian Rupee (₹)',
     ],

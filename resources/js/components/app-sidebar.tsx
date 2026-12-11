@@ -3,14 +3,19 @@ import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
-import { Building2, LayoutGrid, ShieldCheck, Users } from 'lucide-react';
+import { Building2, CalendarClock, LayoutGrid, ShieldCheck, Store, UserRound, Users } from 'lucide-react';
 
 const mainNavItems: NavItem[] = [{ title: 'Dashboard', url: '/dashboard', icon: LayoutGrid }];
+
+const salesNavItems: NavItem[] = [{ title: 'Customers', url: '/customers', icon: UserRound, permission: 'customers.view' }];
+
+const purchasesNavItems: NavItem[] = [{ title: 'Vendors', url: '/vendors', icon: Store, permission: 'vendors.view' }];
 
 const organizationNavItems: NavItem[] = [
     { title: 'Company', url: '/organization/company', icon: Building2, permission: 'company.manage' },
     { title: 'Users', url: '/organization/users', icon: Users, permission: 'users.view' },
     { title: 'Roles & permissions', url: '/organization/roles', icon: ShieldCheck, permission: 'roles.view' },
+    { title: 'Payment terms', url: '/organization/payment-terms', icon: CalendarClock, permission: 'company.manage' },
 ];
 
 export function AppSidebar() {
@@ -22,6 +27,8 @@ export function AppSidebar() {
 
             <SidebarContent className="gap-4">
                 <NavMain items={mainNavItems} label="Overview" />
+                <NavMain items={salesNavItems} label="Sales" />
+                <NavMain items={purchasesNavItems} label="Purchases" />
                 <NavMain items={organizationNavItems} label="Organization" />
             </SidebarContent>
 

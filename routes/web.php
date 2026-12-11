@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Contacts\CustomerController;
+use App\Http\Controllers\Contacts\VendorController;
 use App\Http\Controllers\Organization\CompanyController;
 use App\Http\Controllers\Organization\CompanySetupController;
+use App\Http\Controllers\Organization\PaymentTermController;
 use App\Http\Controllers\Organization\RoleController;
 use App\Http\Controllers\Organization\UserController;
 use Illuminate\Support\Facades\Route;
@@ -22,11 +25,19 @@ Route::middleware(['auth'])->group(function () {
             return Inertia::render('dashboard');
         })->name('dashboard');
 
+        // Customers and vendors share one controller and table; {contact} is resolved company-scoped.
+        foreach (['customers' => CustomerController::class, 'vendors' => VendorController::class] as $name => $controller) {
+            Route::resource($name, $controller)->except('show')->parameters([$name => 'contact']);
+            Route::patch("{$name}/{contact}/status", [$controller, 'updateStatus'])->name("{$name}.status");
+        }
+
         Route::prefix('organization')->group(function () {
             Route::middleware('permission:company.manage')->group(function () {
                 Route::get('company', [CompanyController::class, 'edit'])->name('company.edit');
                 // POST (not PATCH) so the logo can be uploaded as multipart form data.
                 Route::post('company', [CompanyController::class, 'update'])->name('company.update');
+
+                Route::resource('payment-terms', PaymentTermController::class)->only(['index', 'store', 'update', 'destroy']);
             });
 
             Route::resource('roles', RoleController::class)->except('show');

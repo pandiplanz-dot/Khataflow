@@ -1,3 +1,4 @@
+import { FormField } from '@/components/form-field';
 import InputError from '@/components/input-error';
 import { NativeSelect } from '@/components/native-select';
 import { Input } from '@/components/ui/input';
@@ -132,13 +133,13 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Business name" error={errors.name} required>
+                    <FormField label="Business name" error={errors.name} required>
                         <Input id="name" value={data.name} onChange={(e) => setData('name', e.target.value)} placeholder="e.g. Sri Murugan Traders" required />
-                    </Field>
-                    <Field label="Legal name" error={errors.legal_name} hint="As registered, if different">
+                    </FormField>
+                    <FormField label="Legal name" error={errors.legal_name} hint="As registered, if different">
                         <Input id="legal_name" value={data.legal_name} onChange={(e) => setData('legal_name', e.target.value)} />
-                    </Field>
-                    <Field label="GSTIN" error={errors.gstin} hint="Fills in state and PAN for you">
+                    </FormField>
+                    <FormField label="GSTIN" error={errors.gstin} hint="Fills in state and PAN for you">
                         <Input
                             id="gstin"
                             value={data.gstin}
@@ -146,8 +147,8 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
                             placeholder="33ABCDE1234F1Z5"
                             className="font-mono uppercase"
                         />
-                    </Field>
-                    <Field label="PAN" error={errors.pan}>
+                    </FormField>
+                    <FormField label="PAN" error={errors.pan}>
                         <Input
                             id="pan"
                             value={data.pan}
@@ -155,38 +156,38 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
                             placeholder="ABCDE1234F"
                             className="font-mono uppercase"
                         />
-                    </Field>
+                    </FormField>
                 </div>
             </section>
 
             <section className="space-y-4">
                 <h3 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Contact</h3>
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Email" error={errors.email}>
+                    <FormField label="Email" error={errors.email}>
                         <Input id="email" type="email" value={data.email} onChange={(e) => setData('email', e.target.value)} placeholder="accounts@business.in" />
-                    </Field>
-                    <Field label="Phone" error={errors.phone}>
+                    </FormField>
+                    <FormField label="Phone" error={errors.phone}>
                         <Input id="phone" value={data.phone} onChange={(e) => setData('phone', e.target.value)} placeholder="98765 43210" />
-                    </Field>
-                    <Field label="Website" error={errors.website} className="sm:col-span-2">
+                    </FormField>
+                    <FormField label="Website" error={errors.website} className="sm:col-span-2">
                         <Input id="website" value={data.website} onChange={(e) => setData('website', e.target.value)} placeholder="https://" />
-                    </Field>
+                    </FormField>
                 </div>
             </section>
 
             <section className="space-y-4">
                 <h3 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Address</h3>
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Address line 1" error={errors.address_line1} required className="sm:col-span-2">
+                    <FormField label="Address line 1" error={errors.address_line1} required className="sm:col-span-2">
                         <Input id="address_line1" value={data.address_line1} onChange={(e) => setData('address_line1', e.target.value)} required />
-                    </Field>
-                    <Field label="Address line 2" error={errors.address_line2} className="sm:col-span-2">
+                    </FormField>
+                    <FormField label="Address line 2" error={errors.address_line2} className="sm:col-span-2">
                         <Input id="address_line2" value={data.address_line2} onChange={(e) => setData('address_line2', e.target.value)} />
-                    </Field>
-                    <Field label="City" error={errors.city} required>
+                    </FormField>
+                    <FormField label="City" error={errors.city} required>
                         <Input id="city" value={data.city} onChange={(e) => setData('city', e.target.value)} required />
-                    </Field>
-                    <Field label="Pincode" error={errors.pincode} required>
+                    </FormField>
+                    <FormField label="Pincode" error={errors.pincode} required>
                         <Input
                             id="pincode"
                             inputMode="numeric"
@@ -194,8 +195,8 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
                             onChange={(e) => setData('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))}
                             required
                         />
-                    </Field>
-                    <Field label="State" error={errors.state_id} required hint="Decides CGST + SGST or IGST on invoices" className="sm:col-span-2">
+                    </FormField>
+                    <FormField label="State" error={errors.state_id} required hint="Decides CGST + SGST or IGST on invoices" className="sm:col-span-2">
                         <NativeSelect id="state_id" value={data.state_id} onChange={(e) => setData('state_id', e.target.value)} required>
                             <option value="">Select state</option>
                             {states.map((s) => (
@@ -204,14 +205,14 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
                                 </option>
                             ))}
                         </NativeSelect>
-                    </Field>
+                    </FormField>
                 </div>
             </section>
 
             <section className="space-y-4">
                 <h3 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Accounting</h3>
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Financial year starts in" error={errors.fy_start_month} required>
+                    <FormField label="Financial year starts in" error={errors.fy_start_month} required>
                         <NativeSelect id="fy_start_month" value={data.fy_start_month} onChange={(e) => setData('fy_start_month', e.target.value)}>
                             {MONTHS.map((m, i) => (
                                 <option key={m} value={i + 1}>
@@ -219,8 +220,8 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
                                 </option>
                             ))}
                         </NativeSelect>
-                    </Field>
-                    <Field label="Currency" error={errors.currency} required>
+                    </FormField>
+                    <FormField label="Currency" error={errors.currency} required>
                         <NativeSelect id="currency" value={data.currency} onChange={(e) => setData('currency', e.target.value)}>
                             {Object.entries(currencies).map(([code, label]) => (
                                 <option key={code} value={code}>
@@ -228,38 +229,9 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
                                 </option>
                             ))}
                         </NativeSelect>
-                    </Field>
+                    </FormField>
                 </div>
             </section>
-        </div>
-    );
-}
-
-function Field({
-    label,
-    error,
-    hint,
-    required,
-    className,
-    children,
-}: {
-    label: string;
-    error?: string;
-    hint?: string;
-    required?: boolean;
-    className?: string;
-    children: React.ReactNode;
-}) {
-    const id = (children as React.ReactElement<{ id?: string }>).props.id;
-
-    return (
-        <div className={`grid content-start gap-1.5 ${className ?? ''}`}>
-            <Label htmlFor={id}>
-                {label}
-                {required && <span className="text-red-500"> *</span>}
-            </Label>
-            {children}
-            {error ? <InputError message={error} /> : hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         </div>
     );
 }
