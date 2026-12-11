@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Account;
+use App\Models\BankStatementLine;
 use App\Models\Bill;
 use App\Models\Company;
 use App\Models\CreditNote;
@@ -75,10 +76,15 @@ class Ledger
                 'entry_date' => $entry['date'],
                 'narration' => mb_substr($entry['narration'], 0, 500),
             ])->save();
+            // Bank statement lines matched to the old lines, to carry over to the new ones.
+            $matched = $journal->exists
+                ? BankStatementLine::withoutGlobalScope('company')->whereIn('journal_line_id', $journal->lines()->pluck('id'))->get()
+                : collect();
             $journal->lines()->delete();
 
+            $created = [];
             foreach ($this->merged() as [$accountId, $paise, $contactId, $description]) {
-                $journal->lines()->create([
+                $created[] = $journal->lines()->create([
                     'company_id' => $this->companyId,
                     'account_id' => $accountId,
                     'contact_id' => $contactId,
@@ -86,6 +92,13 @@ class Ledger
                     'credit' => $paise < 0 ? self::rupees(-$paise) : 0,
                     'description' => $description,
                 ]);
+            }
+
+            // A match survives an edit only while the bank-side amount is unchanged.
+            foreach ($matched as $statementLine) {
+                $same = collect($created)->first(fn ($l) => $l->account_id === $statementLine->account_id
+                    && self::paise($l->debit) - self::paise($l->credit) === self::paise($statementLine->amount));
+                $statementLine->update(['journal_line_id' => $same?->id]);
             }
         });
     }
@@ -102,15 +115,24 @@ class Ledger
     public function rebuild(Company $company): int
     {
         return DB::transaction(function () use ($company) {
-            JournalEntry::withoutGlobalScope('company')->where('company_id', $company->id)->whereNotNull('source_type')->delete();
+            // Entries are re-posted in place (keeping bank matches); any left over belong to
+            // documents that no longer exist and are removed afterwards.
+            $entries = JournalEntry::withoutGlobalScope('company')->where('company_id', $company->id)->whereNotNull('source_type');
+            $stale = (clone $entries)->pluck('id')->flip();
 
             $count = 0;
-            foreach (self::SOURCES as $class) {
+            foreach (self::SOURCES as $type => $class) {
                 $class::withoutGlobalScope('company')->where('company_id', $company->id)->orderBy('id')
-                    ->each(function (Model $document) use (&$count) {
+                    ->each(function (Model $document) use (&$count, &$stale, $entries, $type) {
                         $this->sync($document);
+                        $id = (clone $entries)->where('source_type', $type)->where('source_id', $document->getKey())->value('id');
+                        unset($stale[$id]);
                         $count++;
                     });
+            }
+
+            if ($stale->isNotEmpty()) {
+                JournalEntry::withoutGlobalScope('company')->whereIn('id', $stale->keys())->delete();
             }
 
             return $count;

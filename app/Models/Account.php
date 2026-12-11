@@ -14,7 +14,10 @@ class Account extends Model
 {
     use BelongsToCompany;
 
-    protected $fillable = ['company_id', 'code', 'name', 'type', 'sub_type', 'system_key', 'description', 'is_active'];
+    protected $fillable = [
+        'company_id', 'code', 'name', 'type', 'sub_type', 'system_key', 'description', 'is_active',
+        'bank_name', 'bank_account_number', 'bank_ifsc',
+    ];
 
     protected function casts(): array
     {

@@ -99,6 +99,10 @@ return [
             'journals.create' => 'Record manual journals',
             'journals.delete' => 'Delete manual journals',
         ],
+        'Banking' => [
+            'banking.view' => 'View bank accounts and statements',
+            'banking.reconcile' => 'Import statements and reconcile',
+        ],
         'Reports' => [
             'reports.view' => 'View reports',
         ],
@@ -119,6 +123,7 @@ return [
             'vendor_payments.view', 'vendor_payments.create', 'vendor_payments.delete',
             'expenses.view', 'expenses.create', 'expenses.edit', 'expenses.delete',
             'accounts.view', 'accounts.manage', 'journals.view', 'journals.create', 'journals.delete',
+            'banking.view', 'banking.reconcile',
             'reports.view',
         ],
         'Staff' => [

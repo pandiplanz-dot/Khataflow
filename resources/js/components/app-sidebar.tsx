@@ -13,6 +13,7 @@ import {
     FileMinus,
     FileText,
     IndianRupee,
+    Landmark,
     LayoutGrid,
     NotebookPen,
     Package,
@@ -52,6 +53,7 @@ const purchasesNavItems: NavItem[] = [
 const accountantNavItems: NavItem[] = [
     { title: 'Chart of accounts', url: '/accounts', icon: BookOpen, permission: 'accounts.view' },
     { title: 'Manual journals', url: '/journals', icon: NotebookPen, permission: 'journals.view' },
+    { title: 'Banking', url: '/banking', icon: Landmark, permission: 'banking.view' },
     { title: 'Reports', url: '/reports', icon: ChartColumn, permission: 'reports.view' },
 ];
 

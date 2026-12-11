@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Accounting\AccountController;
+use App\Http\Controllers\Accounting\BankingController;
 use App\Http\Controllers\Accounting\JournalController;
 use App\Http\Controllers\Accounting\ReportController;
 use App\Http\Controllers\Contacts\CustomerController;
@@ -72,6 +73,20 @@ Route::middleware(['auth'])->group(function () {
 
         Route::resource('accounts', AccountController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
         Route::resource('journals', JournalController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
+        Route::controller(BankingController::class)->group(function () {
+            Route::get('banking', 'index')->name('banking.index');
+            Route::post('banking', 'store')->name('banking.store');
+            Route::get('banking/sample-statement', 'sample')->name('banking.sample');
+            Route::get('banking/{account}', 'show')->name('banking.show');
+            Route::put('banking/{account}', 'update')->name('banking.update');
+            Route::post('banking/{account}/import', 'import')->name('banking.import');
+            Route::post('banking/{account}/auto-match', 'autoMatch')->name('banking.auto-match');
+            Route::delete('banking/{account}/imports/{batch}', 'destroyBatch')->name('banking.imports.destroy')->whereUuid('batch');
+            Route::post('statement-lines/{line}/match', 'match')->name('statement-lines.match');
+            Route::post('statement-lines/{line}/unmatch', 'unmatch')->name('statement-lines.unmatch');
+            Route::post('statement-lines/{line}/ignore', 'ignore')->name('statement-lines.ignore');
+            Route::post('statement-lines/{line}/record', 'record')->name('statement-lines.record');
+        });
         Route::prefix('reports')->name('reports.')->controller(ReportController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('profit-and-loss', 'profitAndLoss')->name('profit-and-loss');
