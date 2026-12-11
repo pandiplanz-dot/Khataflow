@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToCompany;
 use Database\Factories\InvoiceFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Invoice extends Model
 {
     /** @use HasFactory<InvoiceFactory> */
-    use BelongsToCompany, HasFactory;
+    use Auditable, BelongsToCompany, HasFactory;
 
     public const DRAFT = 'draft';
 
@@ -31,7 +32,7 @@ class Invoice extends Model
     public const UNPAID = [self::SENT, self::PARTIALLY_PAID];
 
     protected $fillable = [
-        'contact_id', 'invoice_number', 'invoice_date', 'due_date', 'payment_term_id',
+        'recurring_invoice_id', 'contact_id', 'invoice_number', 'invoice_date', 'due_date', 'payment_term_id',
         'place_of_supply_id', 'is_inter_state', 'charges_tax', 'status',
         'customer_name', 'customer_gstin', 'customer_gst_treatment', 'billing_address', 'shipping_address',
         'subtotal', 'cgst_total', 'sgst_total', 'igst_total', 'round_off', 'total', 'amount_paid', 'credits_applied', 'balance_due',
@@ -146,5 +147,10 @@ class Invoice extends Model
             default => $this->status,
         };
         $this->save();
+    }
+
+    public function recurringInvoice(): BelongsTo
+    {
+        return $this->belongsTo(RecurringInvoice::class);
     }
 }

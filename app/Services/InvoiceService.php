@@ -25,6 +25,7 @@ class InvoiceService
             }
 
             $invoice = new Invoice(['status' => Invoice::DRAFT, 'created_by' => $user->id]);
+            $invoice->company_id = $company->id; // also when no one is signed in (scheduled jobs)
 
             return $this->fillAndSave($invoice, $company, $data, $lines);
         });
@@ -38,7 +39,7 @@ class InvoiceService
     public function nextNumber(Company $company, string $date): string
     {
         return $this->numbers->next($company, 'invoice', Carbon::parse($date),
-            fn (string $n) => Invoice::where('invoice_number', $n)->exists());
+            fn (string $n) => Invoice::withoutGlobalScope('company')->where('company_id', $company->id)->where('invoice_number', $n)->exists());
     }
 
     private function fillAndSave(Invoice $invoice, Company $company, array $data, array $lines): Invoice

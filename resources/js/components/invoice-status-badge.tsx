@@ -13,6 +13,10 @@ const STYLES: Record<string, { label: string; className: string }> = {
     declined: { label: 'Declined', className: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' },
     expired: { label: 'Expired', className: 'bg-muted text-muted-foreground' },
     invoiced: { label: 'Invoiced', className: 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300' },
+    active: { label: 'Active', className: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300' },
+    paused: { label: 'Paused', className: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' },
+    stopped: { label: 'Stopped', className: 'bg-muted text-muted-foreground' },
+    completed: { label: 'Completed', className: 'bg-muted text-muted-foreground' },
 };
 
 export function InvoiceStatusBadge({ status, className }: { status: string; className?: string }) {

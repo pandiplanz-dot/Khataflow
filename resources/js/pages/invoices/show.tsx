@@ -1,3 +1,4 @@
+import { type Activity, ActivityEntry, formatWhen } from '@/components/activity-list';
 import { DocumentPreview, type PreviewCompany, type PreviewDocument } from '@/components/document-preview';
 import InputError from '@/components/input-error';
 import { InvoiceStatusBadge } from '@/components/invoice-status-badge';
@@ -12,7 +13,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatDate } from '@/lib/invoice-math';
 import { formatMoney } from '@/lib/money';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Download, EllipsisVertical, FileText, IndianRupee, Mail, Pencil, Send } from 'lucide-react';
+import { BellRing, Download, EllipsisVertical, FileText, IndianRupee, Mail, Pencil, Send } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
 interface Invoice extends PreviewDocument {
@@ -46,13 +47,17 @@ interface Props {
     amountInWords: string;
     canEdit: boolean;
     email: { to: string; subject: string; message: string };
+    history: Activity[];
+    reminder: { subject: string; body: string } | null;
+    reminders: { id: number; sent_to: string; sent_at: string; kind: string }[];
 }
 
 type Confirm = 'void' | 'delete' | null;
 
-export default function InvoiceShow({ invoice, company, payments, creditNotes, amountInWords, canEdit, email }: Props) {
+export default function InvoiceShow({ invoice, company, payments, creditNotes, amountInWords, canEdit, email, history, reminder, reminders }: Props) {
     const can = useCan();
     const [sending, setSending] = useState(false);
+    const [reminding, setReminding] = useState(false);
     const [confirm, setConfirm] = useState<Confirm>(null);
     const unpaid = ['sent', 'partially_paid'].includes(invoice.status);
     const settled = payments.length > 0 || creditNotes.length > 0;
@@ -106,6 +111,11 @@ export default function InvoiceShow({ invoice, company, payments, creditNotes, a
                         {invoice.status !== 'void' && can('invoices.send') && (
                             <Button variant="outline" size="sm" onClick={() => setSending(true)}>
                                 <Mail className="size-4" /> Email
+                            </Button>
+                        )}
+                        {unpaid && reminder && can('invoices.send') && (
+                            <Button variant="outline" size="sm" onClick={() => setReminding(true)}>
+                                <BellRing className="size-4" /> Send reminder
                             </Button>
                         )}
                         <Button variant="outline" size="sm" asChild>
@@ -237,9 +247,46 @@ export default function InvoiceShow({ invoice, company, payments, creditNotes, a
                         </div>
                     </div>
                 )}
+
+                {reminders.length > 0 && (
+                    <div className="max-w-5xl space-y-3">
+                        <h2 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">Reminders sent</h2>
+                        <ul className="divide-y rounded-lg border text-sm">
+                            {reminders.map((r) => (
+                                <li key={r.id} className="flex flex-wrap justify-between gap-2 px-4 py-2">
+                                    <span>
+                                        {r.kind} · to {r.sent_to}
+                                    </span>
+                                    <span className="text-muted-foreground">{formatWhen(r.sent_at)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
+                {history.length > 0 && (
+                    <div className="max-w-5xl space-y-3">
+                        <h2 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">History</h2>
+                        <ol className="space-y-3 border-l pl-4">
+                            {history.map((a) => (
+                                <li key={a.id}>
+                                    <ActivityEntry a={a} showSubject={false} />
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
+                )}
             </div>
 
             {sending && <SendDialog invoiceId={invoice.id} defaults={email} onClose={() => setSending(false)} />}
+            {reminding && reminder && (
+                <SendDialog
+                    invoiceId={invoice.id}
+                    defaults={{ to: email.to, subject: reminder.subject, message: reminder.body }}
+                    reminder
+                    onClose={() => setReminding(false)}
+                />
+            )}
 
             <Dialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
                 <DialogContent>
@@ -263,19 +310,33 @@ export default function InvoiceShow({ invoice, company, payments, creditNotes, a
     );
 }
 
-function SendDialog({ invoiceId, defaults, onClose }: { invoiceId: number; defaults: Props['email']; onClose: () => void }) {
+function SendDialog({
+    invoiceId,
+    defaults,
+    reminder = false,
+    onClose,
+}: {
+    invoiceId: number;
+    defaults: Props['email'];
+    reminder?: boolean;
+    onClose: () => void;
+}) {
     const { data, setData, post, errors, processing } = useForm({ to: defaults.to, cc: '', subject: defaults.subject, message: defaults.message });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        post(route('invoices.send', invoiceId), { preserveScroll: true, onSuccess: onClose });
+        post(route(reminder ? 'invoices.remind' : 'invoices.send', invoiceId), { preserveScroll: true, onSuccess: onClose });
     };
 
     return (
         <Dialog open onOpenChange={(o) => !o && onClose()}>
             <DialogContent className="sm:max-w-xl">
-                <DialogTitle>Email invoice</DialogTitle>
-                <DialogDescription>The invoice PDF is attached. A draft invoice is marked as sent.</DialogDescription>
+                <DialogTitle>{reminder ? 'Send payment reminder' : 'Email invoice'}</DialogTitle>
+                <DialogDescription>
+                    {reminder
+                        ? 'The invoice PDF is attached. The reminder is recorded on the invoice.'
+                        : 'The invoice PDF is attached. A draft invoice is marked as sent.'}
+                </DialogDescription>
                 <form onSubmit={submit} className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid content-start gap-1.5">
@@ -283,11 +344,13 @@ function SendDialog({ invoiceId, defaults, onClose }: { invoiceId: number; defau
                             <Input id="mail-to" type="email" value={data.to} onChange={(e) => setData('to', e.target.value)} required />
                             <InputError message={errors.to} />
                         </div>
-                        <div className="grid content-start gap-1.5">
-                            <Label htmlFor="mail-cc">Cc</Label>
-                            <Input id="mail-cc" type="email" value={data.cc} onChange={(e) => setData('cc', e.target.value)} />
-                            <InputError message={errors.cc} />
-                        </div>
+                        {!reminder && (
+                            <div className="grid content-start gap-1.5">
+                                <Label htmlFor="mail-cc">Cc</Label>
+                                <Input id="mail-cc" type="email" value={data.cc} onChange={(e) => setData('cc', e.target.value)} />
+                                <InputError message={errors.cc} />
+                            </div>
+                        )}
                     </div>
                     <div className="grid gap-1.5">
                         <Label htmlFor="mail-subject">Subject</Label>

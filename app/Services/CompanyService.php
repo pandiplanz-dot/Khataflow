@@ -8,6 +8,7 @@ use App\Models\DocumentSeries;
 use App\Models\ExpenseCategory;
 use App\Models\PaymentMode;
 use App\Models\PaymentTerm;
+use App\Models\ReminderRule;
 use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Models\User;
@@ -24,7 +25,10 @@ class CompanyService
      */
     public function createForOwner(User $owner, array $data, ?UploadedFile $logo = null): Company
     {
-        return DB::transaction(function () use ($owner, $data, $logo) {
+        $audit = app(AuditLog::class);
+
+        // The default lists are not logged one by one; a single "created" entry is written instead.
+        $company = $audit->withoutLogging(fn () => DB::transaction(function () use ($owner, $data, $logo) {
             $company = Company::create($data);
 
             if ($logo) {
@@ -40,12 +44,17 @@ class CompanyService
             $this->createDefaultSeries($company);
             $this->createDefaultPaymentModes($company);
             $this->createDefaultExpenseCategories($company);
+            $this->createDefaultReminderRules($company);
 
             $owner->switchCompany($company);
             $owner->assignRole(config('khataflow.admin_role'));
 
             return $company;
-        });
+        }));
+
+        $audit->custom($company->id, 'company', $company->id, $company->name, 'created');
+
+        return $company;
     }
 
     public function update(Company $company, array $data, ?UploadedFile $logo = null, bool $removeLogo = false): Company
@@ -79,6 +88,16 @@ class CompanyService
             }
         } finally {
             setPermissionsTeamId($previousTeam);
+        }
+    }
+
+    public function createDefaultReminderRules(Company $company): void
+    {
+        foreach (config('khataflow.default_reminder_rules') as $days => [$subject, $body]) {
+            ReminderRule::withoutGlobalScope('company')->firstOrCreate(
+                ['company_id' => $company->id, 'days' => $days],
+                ['subject' => $subject, 'body' => $body, 'is_active' => false],
+            );
         }
     }
 

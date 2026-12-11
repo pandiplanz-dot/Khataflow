@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Organization;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\User;
+use App\Services\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -82,6 +83,8 @@ class UserController extends Controller implements HasMiddleware
 
         $note = $existing ? ' They can sign in with their existing password.' : '';
 
+        app(AuditLog::class)->custom($company->id, 'user', $member->id, $member->name, 'access given', ['email' => $member->email]);
+
         return back()->with('success', "{$member->name} added to {$company->name}.{$note}");
     }
 
@@ -93,7 +96,9 @@ class UserController extends Controller implements HasMiddleware
         $data = $request->validate(['role_id' => ['required', 'integer', $this->roleRule($company)]]);
 
         $user->usePermissionsOf($company);
-        $user->syncRoles([Role::findById($data['role_id'])]);
+        $role = Role::findById($data['role_id']);
+        $user->syncRoles([$role]);
+        app(AuditLog::class)->custom($company->id, 'user', $user->id, $user->name, 'role changed', ['role' => $role->name]);
 
         return back()->with('success', "{$user->name}'s role updated.");
     }
@@ -112,6 +117,8 @@ class UserController extends Controller implements HasMiddleware
                 $user->forceFill(['current_company_id' => null])->save();
             }
         });
+
+        app(AuditLog::class)->custom($company->id, 'user', $user->id, $user->name, 'access removed');
 
         return back()->with('success', "{$user->name} removed from {$company->name}.");
     }

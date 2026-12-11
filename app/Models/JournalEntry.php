@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  */
 class JournalEntry extends Model
 {
-    use BelongsToCompany;
+    use Auditable, BelongsToCompany;
 
     protected $fillable = ['company_id', 'entry_date', 'journal_number', 'reference', 'source_type', 'source_id', 'narration', 'created_by'];
 
@@ -41,5 +42,11 @@ class JournalEntry extends Model
     public function isManual(): bool
     {
         return $this->source_type === null;
+    }
+
+    /** Automatic entries follow their documents, which are audited themselves. */
+    public function shouldAudit(): bool
+    {
+        return $this->journal_number !== null;
     }
 }

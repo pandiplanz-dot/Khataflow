@@ -8,12 +8,14 @@ use App\Http\Controllers\Contacts\CustomerController;
 use App\Http\Controllers\Contacts\VendorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\Organization\AuditLogController;
 use App\Http\Controllers\Organization\CompanyController;
 use App\Http\Controllers\Organization\CompanySetupController;
 use App\Http\Controllers\Organization\ExpenseCategoryController;
 use App\Http\Controllers\Organization\InvoiceSettingsController;
 use App\Http\Controllers\Organization\PaymentModeController;
 use App\Http\Controllers\Organization\PaymentTermController;
+use App\Http\Controllers\Organization\ReminderRuleController;
 use App\Http\Controllers\Organization\RoleController;
 use App\Http\Controllers\Organization\TaxRateController;
 use App\Http\Controllers\Organization\UnitController;
@@ -25,6 +27,7 @@ use App\Http\Controllers\Sales\CreditNoteController;
 use App\Http\Controllers\Sales\EstimateController;
 use App\Http\Controllers\Sales\InvoiceController;
 use App\Http\Controllers\Sales\PaymentController;
+use App\Http\Controllers\Sales\RecurringInvoiceController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -51,6 +54,10 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('items/{item}/status', [ItemController::class, 'updateStatus'])->name('items.status');
 
         Route::resource('estimates', EstimateController::class);
+
+        Route::resource('recurring-invoices', RecurringInvoiceController::class);
+
+        Route::post('recurring-invoices/{recurring_invoice}/status', [RecurringInvoiceController::class, 'status'])->name('recurring-invoices.status');
         Route::get('estimates/{estimate}/pdf', [EstimateController::class, 'pdf'])->name('estimates.pdf');
         Route::post('estimates/{estimate}/status', [EstimateController::class, 'markStatus'])->name('estimates.status');
         Route::post('estimates/{estimate}/convert', [EstimateController::class, 'convert'])->name('estimates.convert');
@@ -60,6 +67,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('invoices/{invoice}/mark-sent', [InvoiceController::class, 'markSent'])->name('invoices.mark-sent');
         Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void'])->name('invoices.void');
         Route::post('invoices/{invoice}/send', [InvoiceController::class, 'send'])->name('invoices.send');
+        Route::post('invoices/{invoice}/remind', [InvoiceController::class, 'remind'])->name('invoices.remind');
 
         Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store', 'destroy']);
         Route::resource('credit-notes', CreditNoteController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
@@ -115,6 +123,10 @@ Route::middleware(['auth'])->group(function () {
             Route::resource('roles', RoleController::class)->except('show');
 
             Route::get('users', [UserController::class, 'index'])->name('users.index');
+
+            Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
+
+            Route::resource('reminders', ReminderRuleController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['reminders' => 'reminder_rule']);
             Route::post('users', [UserController::class, 'store'])->name('users.store');
             Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
             Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');

@@ -5,6 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/compone
 import { type NavItem } from '@/types';
 import {
     Banknote,
+    BellRing,
     BookOpen,
     Building2,
     CalendarClock,
@@ -12,6 +13,7 @@ import {
     ClipboardList,
     FileMinus,
     FileText,
+    History,
     IndianRupee,
     Landmark,
     LayoutGrid,
@@ -20,6 +22,7 @@ import {
     Percent,
     Receipt,
     ReceiptIndianRupee,
+    Repeat,
     Ruler,
     ScrollText,
     ShieldCheck,
@@ -39,6 +42,7 @@ const salesNavItems: NavItem[] = [
     { title: 'Customers', url: '/customers', icon: UserRound, permission: 'customers.view' },
     { title: 'Estimates', url: '/estimates', icon: ClipboardList, permission: 'estimates.view' },
     { title: 'Invoices', url: '/invoices', icon: FileText, permission: 'invoices.view' },
+    { title: 'Recurring invoices', url: '/recurring-invoices', icon: Repeat, permission: 'invoices.view' },
     { title: 'Payments received', url: '/payments', icon: IndianRupee, permission: 'payments.view' },
     { title: 'Credit notes', url: '/credit-notes', icon: FileMinus, permission: 'credit_notes.view' },
 ];
@@ -67,6 +71,8 @@ const organizationNavItems: NavItem[] = [
     { title: 'Invoice settings', url: '/organization/invoice-settings', icon: Receipt, permission: 'company.manage' },
     { title: 'Payment modes', url: '/organization/payment-modes', icon: Wallet, permission: 'company.manage' },
     { title: 'Expense categories', url: '/organization/expense-categories', icon: Tags, permission: 'company.manage' },
+    { title: 'Payment reminders', url: '/organization/reminders', icon: BellRing, permission: 'company.manage' },
+    { title: 'Audit log', url: '/organization/audit-log', icon: History, permission: 'audit.view' },
 ];
 
 export function AppSidebar() {

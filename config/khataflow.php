@@ -34,6 +34,9 @@ return [
             'roles.view' => 'View roles',
             'roles.manage' => 'Create, edit and delete roles',
         ],
+        'Audit log' => [
+            'audit.view' => 'View the audit log of all changes',
+        ],
         'Customers' => [
             'customers.view' => 'View customers',
             'customers.create' => 'Create customers',
@@ -146,6 +149,15 @@ return [
         'Net 60' => 60,
     ],
     'default_payment_term' => 'Net 30',
+
+    // Payment reminders a new company starts with. They are off until the company turns them on.
+    // days: negative = before the due date, positive = after it.
+    'default_reminder_rules' => [
+        -3 => ['Invoice {invoice_number} is due on {due_date}', "Dear {customer_name},\n\nThis is a friendly reminder that invoice {invoice_number} for {amount_due} is due on {due_date}.\n\nPlease ignore this message if you have already paid.\n\nRegards,\n{company_name}"],
+        1 => ['Payment overdue: invoice {invoice_number}', "Dear {customer_name},\n\nInvoice {invoice_number} for {amount_due} was due on {due_date} and is now overdue.\n\nPlease arrange the payment at the earliest. If you have already paid, please share the payment details so we can update our records.\n\nRegards,\n{company_name}"],
+        7 => ['Second reminder: invoice {invoice_number} is {days_overdue} days overdue', "Dear {customer_name},\n\nOur records show that invoice {invoice_number} for {amount_due}, due on {due_date}, is still unpaid ({days_overdue} days overdue).\n\nPlease make the payment or let us know if there is any issue with the invoice.\n\nRegards,\n{company_name}"],
+        15 => ['Final reminder: invoice {invoice_number}', "Dear {customer_name},\n\nInvoice {invoice_number} for {amount_due} is now {days_overdue} days overdue. Please settle it immediately.\n\nRegards,\n{company_name}"],
+    ],
 
     /*
     | GST treatment of a customer or vendor. These are legal categories under GST, so they

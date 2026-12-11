@@ -3,19 +3,25 @@
 namespace App\Http\Controllers\Sales;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Organization\AuditLogController;
 use App\Http\Controllers\Sales\Concerns\SalesFormOptions;
 use App\Http\Requests\InvoiceRequest;
 use App\Mail\InvoiceMail;
+use App\Models\ActivityLog;
 use App\Models\Invoice;
+use App\Models\ReminderRule;
+use App\Services\AuditLog;
 use App\Services\DocumentPdf;
 use App\Services\InvoiceService;
 use App\Services\NumberSeries;
+use App\Services\PaymentReminders;
 use App\Support\AmountInWords;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,7 +43,7 @@ class InvoiceController extends Controller implements HasMiddleware
             new Middleware('permission:invoices.create', only: ['create', 'store']),
             new Middleware('permission:invoices.edit', only: ['edit', 'update', 'markSent', 'void']),
             new Middleware('permission:invoices.delete', only: ['destroy']),
-            new Middleware('permission:invoices.send', only: ['send']),
+            new Middleware('permission:invoices.send', only: ['send', 'remind']),
         ];
     }
 
@@ -126,6 +132,19 @@ class InvoiceController extends Controller implements HasMiddleware
             ]),
             'amountInWords' => AmountInWords::rupees($invoice->total),
             'canEdit' => $invoice->isEditable(),
+            'reminder' => in_array($invoice->status, Invoice::UNPAID, true) ? app(PaymentReminders::class)->manualTemplate($invoice) : null,
+            'reminders' => \DB::table('invoice_reminders as r')->leftJoin('reminder_rules as rr', 'rr.id', '=', 'r.reminder_rule_id')
+                ->leftJoin('users as u', 'u.id', '=', 'r.sent_by')
+                ->where('r.invoice_id', $invoice->id)->orderByDesc('r.sent_at')
+                ->get(['r.id', 'r.sent_to', 'r.sent_at', 'rr.days', 'r.reminder_rule_id', 'u.name as sent_by'])
+                ->map(fn ($r) => [
+                    'id' => $r->id,
+                    'sent_to' => $r->sent_to,
+                    'sent_at' => Carbon::parse($r->sent_at)->toIso8601String(),
+                    'kind' => $r->reminder_rule_id ? (new ReminderRule(['days' => $r->days]))->label() : 'Sent by '.($r->sent_by ?? 'a user'),
+                ]),
+            'history' => ActivityLog::where('subject_type', 'invoice')->where('subject_id', $invoice->id)->latest('id')->limit(50)->get()
+                ->map(fn (ActivityLog $log) => AuditLogController::present($log)),
             'email' => [
                 'to' => $invoice->contact?->email ?? '',
                 'subject' => "Invoice {$invoice->invoice_number} from {$company->name}",
@@ -215,7 +234,28 @@ class InvoiceController extends Controller implements HasMiddleware
             'sent_at' => now(),
         ]);
 
+        app(AuditLog::class)->action($invoice, 'emailed', ['to' => $data['to']]);
+
         return back()->with('success', "Invoice {$invoice->invoice_number} emailed to {$data['to']}.");
+    }
+
+    public function remind(Request $request, Invoice $invoice, PaymentReminders $reminders): RedirectResponse
+    {
+        if (! in_array($invoice->status, Invoice::UNPAID, true) || (float) $invoice->balance_due <= 0) {
+            return back()->with('error', 'Reminders can only be sent for unpaid invoices.');
+        }
+
+        $data = $request->validate([
+            'to' => ['required', 'email', 'max:255'],
+            'subject' => ['required', 'string', 'max:200'],
+            'message' => ['required', 'string', 'max:5000'],
+        ]);
+
+        if (! $reminders->send($invoice, $data['to'], $data['subject'], $data['message'], null, $request->user())) {
+            return back()->with('error', 'The reminder could not be sent. Check the mail settings and try again.');
+        }
+
+        return back()->with('success', "Reminder for {$invoice->invoice_number} emailed to {$data['to']}.");
     }
 
     private function form(?Invoice $invoice, array $extra): Response

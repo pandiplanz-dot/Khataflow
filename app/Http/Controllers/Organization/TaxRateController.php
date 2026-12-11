@@ -51,6 +51,9 @@ class TaxRateController extends Controller
         if ($taxRate->items()->exists()) {
             return back()->with('error', "\"{$taxRate->name}\" is used by items. Change their tax rate first.");
         }
+        if (\DB::table('recurring_invoice_items')->where('tax_rate_id', $taxRate->id)->exists()) {
+            return back()->with('error', "\"{$taxRate->name}\" is used by recurring invoice profiles. Edit those first.");
+        }
 
         $taxRate->delete();
 

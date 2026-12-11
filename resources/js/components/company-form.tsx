@@ -91,14 +91,14 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
     return (
         <div className="space-y-8">
             <section className="space-y-4">
-                <h3 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Business</h3>
+                <h3 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">Business</h3>
 
                 <div className="flex items-center gap-4">
-                    <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+                    <div className="bg-muted flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border">
                         {shownLogo ? (
                             <img src={shownLogo} alt="Company logo" className="size-full object-contain" />
                         ) : (
-                            <ImageUp className="size-6 text-muted-foreground" />
+                            <ImageUp className="text-muted-foreground size-6" />
                         )}
                     </div>
                     <div className="space-y-1.5">
@@ -115,7 +115,7 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
                                 setData('remove_logo', false);
                             }}
                         />
-                        <p className="text-xs text-muted-foreground">PNG, JPG or WebP, up to 1 MB. Shown on invoices.</p>
+                        <p className="text-muted-foreground text-xs">PNG, JPG or WebP, up to 1 MB. Shown on invoices.</p>
                         {shownLogo && (
                             <button
                                 type="button"
@@ -134,7 +134,13 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     <FormField label="Business name" error={errors.name} required>
-                        <Input id="name" value={data.name} onChange={(e) => setData('name', e.target.value)} placeholder="e.g. Sri Murugan Traders" required />
+                        <Input
+                            id="name"
+                            value={data.name}
+                            onChange={(e) => setData('name', e.target.value)}
+                            placeholder="e.g. Sri Murugan Traders"
+                            required
+                        />
                     </FormField>
                     <FormField label="Legal name" error={errors.legal_name} hint="As registered, if different">
                         <Input id="legal_name" value={data.legal_name} onChange={(e) => setData('legal_name', e.target.value)} />
@@ -161,10 +167,16 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
             </section>
 
             <section className="space-y-4">
-                <h3 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Contact</h3>
+                <h3 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">Contact</h3>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <FormField label="Email" error={errors.email}>
-                        <Input id="email" type="email" value={data.email} onChange={(e) => setData('email', e.target.value)} placeholder="accounts@business.in" />
+                        <Input
+                            id="email"
+                            type="email"
+                            value={data.email}
+                            onChange={(e) => setData('email', e.target.value)}
+                            placeholder="accounts@business.in"
+                        />
                     </FormField>
                     <FormField label="Phone" error={errors.phone}>
                         <Input id="phone" value={data.phone} onChange={(e) => setData('phone', e.target.value)} placeholder="98765 43210" />
@@ -176,7 +188,7 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
             </section>
 
             <section className="space-y-4">
-                <h3 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Address</h3>
+                <h3 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">Address</h3>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <FormField label="Address line 1" error={errors.address_line1} required className="sm:col-span-2">
                         <Input id="address_line1" value={data.address_line1} onChange={(e) => setData('address_line1', e.target.value)} required />
@@ -196,7 +208,13 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
                             required
                         />
                     </FormField>
-                    <FormField label="State" error={errors.state_id} required hint="Decides CGST + SGST or IGST on invoices" className="sm:col-span-2">
+                    <FormField
+                        label="State"
+                        error={errors.state_id}
+                        required
+                        hint="Decides CGST + SGST or IGST on invoices"
+                        className="sm:col-span-2"
+                    >
                         <NativeSelect id="state_id" value={data.state_id} onChange={(e) => setData('state_id', e.target.value)} required>
                             <option value="">Select state</option>
                             {states.map((s) => (
@@ -210,7 +228,7 @@ export function CompanyForm({ data, setData, errors, states, currencies, current
             </section>
 
             <section className="space-y-4">
-                <h3 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Accounting</h3>
+                <h3 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">Accounting</h3>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <FormField label="Financial year starts in" error={errors.fy_start_month} required>
                         <NativeSelect id="fy_start_month" value={data.fy_start_month} onChange={(e) => setData('fy_start_month', e.target.value)}>
