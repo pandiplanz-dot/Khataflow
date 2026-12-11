@@ -11,6 +11,8 @@ const items: NavItem[] = [
     { title: 'Users', url: '/organization/users', permission: 'users.view' },
     { title: 'Roles & permissions', url: '/organization/roles', permission: 'roles.view' },
     { title: 'Payment terms', url: '/organization/payment-terms', permission: 'company.manage' },
+    { title: 'Taxes', url: '/organization/tax-rates', permission: 'company.manage' },
+    { title: 'Units', url: '/organization/units', permission: 'company.manage' },
 ];
 
 export default function OrganizationLayout({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
@@ -20,7 +22,7 @@ export default function OrganizationLayout({ children, wide = false }: { childre
 
     return (
         <div className="px-4 py-6">
-            <Heading title="Organization" description="Company details, users and what each role can do" />
+            <Heading title="Organization" description="Company details, users, roles and the lists your documents use" />
 
             <div className="flex flex-col space-y-8 lg:flex-row lg:space-y-0 lg:space-x-12">
                 <aside className="w-full max-w-xl lg:w-48">

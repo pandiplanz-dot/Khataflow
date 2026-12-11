@@ -2,10 +2,13 @@
 
 use App\Http\Controllers\Contacts\CustomerController;
 use App\Http\Controllers\Contacts\VendorController;
+use App\Http\Controllers\ItemController;
 use App\Http\Controllers\Organization\CompanyController;
 use App\Http\Controllers\Organization\CompanySetupController;
 use App\Http\Controllers\Organization\PaymentTermController;
 use App\Http\Controllers\Organization\RoleController;
+use App\Http\Controllers\Organization\TaxRateController;
+use App\Http\Controllers\Organization\UnitController;
 use App\Http\Controllers\Organization\UserController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -31,6 +34,9 @@ Route::middleware(['auth'])->group(function () {
             Route::patch("{$name}/{contact}/status", [$controller, 'updateStatus'])->name("{$name}.status");
         }
 
+        Route::resource('items', ItemController::class)->except('show');
+        Route::patch('items/{item}/status', [ItemController::class, 'updateStatus'])->name('items.status');
+
         Route::prefix('organization')->group(function () {
             Route::middleware('permission:company.manage')->group(function () {
                 Route::get('company', [CompanyController::class, 'edit'])->name('company.edit');
@@ -38,6 +44,8 @@ Route::middleware(['auth'])->group(function () {
                 Route::post('company', [CompanyController::class, 'update'])->name('company.update');
 
                 Route::resource('payment-terms', PaymentTermController::class)->only(['index', 'store', 'update', 'destroy']);
+                Route::resource('tax-rates', TaxRateController::class)->only(['index', 'store', 'update', 'destroy']);
+                Route::resource('units', UnitController::class)->only(['index', 'store', 'update', 'destroy']);
             });
 
             Route::resource('roles', RoleController::class)->except('show');

@@ -113,6 +113,59 @@ return [
         'overseas' => ['label' => 'Overseas', 'gstin' => false, 'place_of_supply' => false],
     ],
 
+    /*
+    | Tax rates a new company starts with (GST slabs after the September 2025 rate
+    | rationalisation). Each company can add, edit or delete them from Organization → Taxes.
+    */
+    'default_tax_rates' => [
+        'GST 0.25%' => 0.25,
+        'GST 3%' => 3,
+        'GST 5%' => 5,
+        'GST 18%' => 18,
+        'GST 40%' => 40,
+    ],
+    'default_tax_rate' => 'GST 18%',
+
+    // Legal GST categories of an item, so they live in code. Only "taxable" items carry a tax rate.
+    'tax_preferences' => [
+        'taxable' => 'Taxable',
+        'exempt' => 'Exempt',
+        'nil_rated' => 'Nil rated',
+        'non_gst' => 'Non-GST supply',
+    ],
+
+    'item_types' => [
+        'goods' => 'Goods',
+        'service' => 'Service',
+    ],
+
+    // Unit Quantity Codes accepted by the GST portal (used in GSTR-1 and e-invoices).
+    'uqc' => [
+        'BAG' => 'Bags', 'BAL' => 'Bale', 'BDL' => 'Bundles', 'BKL' => 'Buckles', 'BOU' => 'Billions of units',
+        'BOX' => 'Box', 'BTL' => 'Bottles', 'BUN' => 'Bunches', 'CAN' => 'Cans', 'CBM' => 'Cubic meters',
+        'CCM' => 'Cubic centimeters', 'CMS' => 'Centimeters', 'CTN' => 'Cartons', 'DOZ' => 'Dozens', 'DRM' => 'Drums',
+        'GGK' => 'Great gross', 'GMS' => 'Grams', 'GRS' => 'Gross', 'GYD' => 'Gross yards', 'KGS' => 'Kilograms',
+        'KLR' => 'Kilolitre', 'KME' => 'Kilometre', 'LTR' => 'Litre', 'MLT' => 'Millilitre', 'MTR' => 'Meters',
+        'MTS' => 'Metric ton', 'NOS' => 'Numbers', 'OTH' => 'Others', 'PAC' => 'Packs', 'PCS' => 'Pieces',
+        'PRS' => 'Pairs', 'QTL' => 'Quintal', 'ROL' => 'Rolls', 'SET' => 'Sets', 'SQF' => 'Square feet',
+        'SQM' => 'Square meters', 'SQY' => 'Square yards', 'TBS' => 'Tablets', 'TGM' => 'Ten gross',
+        'THD' => 'Thousands', 'TON' => 'Tonnes', 'TUB' => 'Tubes', 'UGS' => 'US gallons', 'UNT' => 'Units',
+        'YDS' => 'Yards',
+    ],
+
+    // Units a new company starts with: name => UQC. Each company can add, rename or delete them.
+    'default_units' => [
+        'Nos' => 'NOS',
+        'Pcs' => 'PCS',
+        'Box' => 'BOX',
+        'Kg' => 'KGS',
+        'Gram' => 'GMS',
+        'Litre' => 'LTR',
+        'Metre' => 'MTR',
+        'Set' => 'SET',
+        'Hour' => 'OTH',
+    ],
+
     'currencies' => [
         'INR' => 'Indian Rupee (₹)',
     ],

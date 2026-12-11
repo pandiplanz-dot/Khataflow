@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Company;
 use App\Models\PaymentTerm;
+use App\Models\TaxRate;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +30,8 @@ class CompanyService
             $company->users()->attach($owner->id, ['is_owner' => true]);
             $this->createDefaultRoles($company);
             $this->createDefaultPaymentTerms($company);
+            $this->createDefaultTaxRates($company);
+            $this->createDefaultUnits($company);
 
             $owner->switchCompany($company);
             $owner->assignRole(config('khataflow.admin_role'));
@@ -79,6 +83,25 @@ class CompanyService
                 'days' => $days,
                 'is_default' => $name === config('khataflow.default_payment_term'),
             ]);
+        }
+    }
+
+    public function createDefaultTaxRates(Company $company): void
+    {
+        foreach (config('khataflow.default_tax_rates') as $name => $rate) {
+            TaxRate::create([
+                'company_id' => $company->id,
+                'name' => $name,
+                'rate' => $rate,
+                'is_default' => $name === config('khataflow.default_tax_rate'),
+            ]);
+        }
+    }
+
+    public function createDefaultUnits(Company $company): void
+    {
+        foreach (config('khataflow.default_units') as $name => $uqc) {
+            Unit::create(['company_id' => $company->id, 'name' => $name, 'uqc' => $uqc]);
         }
     }
 
