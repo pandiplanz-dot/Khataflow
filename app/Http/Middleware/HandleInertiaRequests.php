@@ -42,9 +42,32 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
-            'auth' => [
-                'user' => $request->user(),
+            // Closures run when the page renders, after SetCompanyContext has scoped permissions to the active company.
+            'auth' => fn () => $this->authData($request),
+            'flash' => fn () => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
             ],
         ]);
+    }
+
+    private function authData(Request $request): array
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return ['user' => null, 'company' => null, 'companies' => [], 'permissions' => [], 'role' => null];
+        }
+
+        $company = $user->currentCompany;
+
+        return [
+            'user' => $user,
+            'company' => $company?->only(['id', 'name', 'logo_url', 'gstin']),
+            'companies' => $user->companies()->orderBy('name')->get(['companies.id', 'companies.name'])
+                ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name]),
+            'permissions' => $company ? $user->getAllPermissions()->pluck('name')->values() : [],
+            'role' => $company ? $user->getRoleNames()->first() : null,
+        ];
     }
 }

@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Company;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+class CompanyService
+{
+    /**
+     * Create a company, make the user its owner with the Admin role and switch them to it.
+     */
+    public function createForOwner(User $owner, array $data, ?UploadedFile $logo = null): Company
+    {
+        return DB::transaction(function () use ($owner, $data, $logo) {
+            $company = Company::create($data);
+
+            if ($logo) {
+                $company->update(['logo_path' => $this->storeLogo($logo)]);
+            }
+
+            $company->users()->attach($owner->id, ['is_owner' => true]);
+            $this->createDefaultRoles($company);
+
+            $owner->switchCompany($company);
+            $owner->assignRole(config('khataflow.admin_role'));
+
+            return $company;
+        });
+    }
+
+    public function update(Company $company, array $data, ?UploadedFile $logo = null, bool $removeLogo = false): Company
+    {
+        if ($logo || $removeLogo) {
+            $this->deleteLogo($company);
+            $data['logo_path'] = $logo ? $this->storeLogo($logo) : null;
+        }
+
+        $company->update($data);
+
+        return $company;
+    }
+
+    /**
+     * The roles every new company starts with. Admin always has every permission;
+     * the others come from config/khataflow.php and can be edited by the company.
+     */
+    public function createDefaultRoles(Company $company): void
+    {
+        $previousTeam = getPermissionsTeamId();
+        setPermissionsTeamId($company->id);
+
+        try {
+            $admin = Role::create(['name' => config('khataflow.admin_role'), 'guard_name' => 'web', 'company_id' => $company->id]);
+            $admin->syncPermissions(Permission::all());
+
+            foreach (config('khataflow.default_roles') as $name => $permissions) {
+                Role::create(['name' => $name, 'guard_name' => 'web', 'company_id' => $company->id])
+                    ->syncPermissions($permissions);
+            }
+        } finally {
+            setPermissionsTeamId($previousTeam);
+        }
+    }
+
+    private function storeLogo(UploadedFile $logo): string
+    {
+        return $logo->store('logos', 'public');
+    }
+
+    private function deleteLogo(Company $company): void
+    {
+        if ($company->logo_path) {
+            Storage::disk('public')->delete($company->logo_path);
+        }
+    }
+}

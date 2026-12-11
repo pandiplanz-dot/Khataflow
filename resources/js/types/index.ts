@@ -1,7 +1,23 @@
 import { LucideIcon } from 'lucide-react';
 
+export interface CompanySummary {
+    id: number;
+    name: string;
+    logo_url?: string | null;
+    gstin?: string | null;
+}
+
 export interface Auth {
     user: User;
+    company: CompanySummary | null;
+    companies: { id: number; name: string }[];
+    permissions: string[];
+    role: string | null;
+}
+
+export interface Flash {
+    success: string | null;
+    error: string | null;
 }
 
 export interface BreadcrumbItem {
@@ -19,12 +35,14 @@ export interface NavItem {
     url: string;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    permission?: string;
 }
 
 export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    flash: Flash;
     [key: string]: unknown;
 }
 
@@ -37,4 +55,35 @@ export interface User {
     created_at: string;
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...
+}
+
+export interface State {
+    id: number;
+    name: string;
+    gst_code: string;
+}
+
+export interface Company {
+    id: number;
+    name: string;
+    legal_name: string | null;
+    gstin: string | null;
+    pan: string | null;
+    email: string | null;
+    phone: string | null;
+    website: string | null;
+    address_line1: string;
+    address_line2: string | null;
+    city: string;
+    state_id: number;
+    pincode: string;
+    country: string;
+    logo_url: string | null;
+    currency: string;
+    fy_start_month: number;
+}
+
+export interface Role {
+    id: number;
+    name: string;
 }
