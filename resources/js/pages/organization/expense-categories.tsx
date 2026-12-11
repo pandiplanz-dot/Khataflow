@@ -1,5 +1,6 @@
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
+import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -14,9 +15,13 @@ interface Category {
     id: number;
     name: string;
     expenses_count: number;
+    account_id: number | null;
+    account: { id: number; code: string | null; name: string } | null;
 }
 
-export default function ExpenseCategories({ categories }: { categories: Category[] }) {
+type AccountOption = { id: number; code: string | null; name: string };
+
+export default function ExpenseCategories({ categories, accounts }: { categories: Category[]; accounts: AccountOption[] }) {
     const [editing, setEditing] = useState<Category | 'new' | null>(null);
 
     return (
@@ -40,6 +45,7 @@ export default function ExpenseCategories({ categories }: { categories: Category
                             <thead className="bg-muted/50 text-muted-foreground text-left text-xs uppercase">
                                 <tr>
                                     <th className="px-4 py-3 font-medium">Name</th>
+                                    <th className="px-4 py-3 font-medium">Posted to account</th>
                                     <th className="px-4 py-3 font-medium">Used by</th>
                                     <th className="px-4 py-3" />
                                 </tr>
@@ -47,7 +53,7 @@ export default function ExpenseCategories({ categories }: { categories: Category
                             <tbody className="divide-y">
                                 {categories.length === 0 && (
                                     <tr>
-                                        <td colSpan={3} className="text-muted-foreground px-4 py-8 text-center">
+                                        <td colSpan={4} className="text-muted-foreground px-4 py-8 text-center">
                                             No categories yet.
                                         </td>
                                     </tr>
@@ -55,6 +61,9 @@ export default function ExpenseCategories({ categories }: { categories: Category
                                 {categories.map((m) => (
                                     <tr key={m.id}>
                                         <td className="px-4 py-3 font-medium">{m.name}</td>
+                                        <td className="px-4 py-3">
+                                            {m.account ? [m.account.code, m.account.name].filter(Boolean).join(' · ') : '—'}
+                                        </td>
                                         <td className="text-muted-foreground px-4 py-3">{m.expenses_count} expenses</td>
                                         <td className="px-4 py-3">
                                             <div className="flex justify-end gap-1">
@@ -80,14 +89,17 @@ export default function ExpenseCategories({ categories }: { categories: Category
                     </div>
                 </div>
 
-                {editing && <CategoryDialog category={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+                {editing && <CategoryDialog category={editing === 'new' ? null : editing} accounts={accounts} onClose={() => setEditing(null)} />}
             </OrganizationLayout>
         </AppLayout>
     );
 }
 
-function CategoryDialog({ category: mode, onClose }: { category: Category | null; onClose: () => void }) {
-    const { data, setData, post, put, errors, processing } = useForm({ name: mode?.name ?? '' });
+function CategoryDialog({ category: mode, accounts, onClose }: { category: Category | null; accounts: AccountOption[]; onClose: () => void }) {
+    const { data, setData, post, put, errors, processing } = useForm({
+        name: mode?.name ?? '',
+        account_id: mode?.account_id ? String(mode.account_id) : '',
+    });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -106,6 +118,19 @@ function CategoryDialog({ category: mode, onClose }: { category: Category | null
                         <Label htmlFor="category-name">Name</Label>
                         <Input id="category-name" value={data.name} onChange={(e) => setData('name', e.target.value)} maxLength={60} required />
                         <InputError message={errors.name} />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="account_id">Expense account</Label>
+                        <NativeSelect id="account_id" value={data.account_id} onChange={(e) => setData('account_id', e.target.value)}>
+                            {!mode && <option value="">Create a new account with this name</option>}
+                            {accounts.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                    {a.code ? `${a.code} · ` : ''}
+                                    {a.name}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                        <InputError message={errors.account_id} />
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="secondary" onClick={onClose}>

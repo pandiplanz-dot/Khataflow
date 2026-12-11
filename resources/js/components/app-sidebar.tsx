@@ -5,13 +5,16 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/compone
 import { type NavItem } from '@/types';
 import {
     Banknote,
+    BookOpen,
     Building2,
     CalendarClock,
+    ChartColumn,
     ClipboardList,
     FileMinus,
     FileText,
     IndianRupee,
     LayoutGrid,
+    NotebookPen,
     Package,
     Percent,
     Receipt,
@@ -46,6 +49,12 @@ const purchasesNavItems: NavItem[] = [
     { title: 'Expenses', url: '/expenses', icon: ReceiptIndianRupee, permission: 'expenses.view' },
 ];
 
+const accountantNavItems: NavItem[] = [
+    { title: 'Chart of accounts', url: '/accounts', icon: BookOpen, permission: 'accounts.view' },
+    { title: 'Manual journals', url: '/journals', icon: NotebookPen, permission: 'journals.view' },
+    { title: 'Reports', url: '/reports', icon: ChartColumn, permission: 'reports.view' },
+];
+
 const organizationNavItems: NavItem[] = [
     { title: 'Company', url: '/organization/company', icon: Building2, permission: 'company.manage' },
     { title: 'Users', url: '/organization/users', icon: Users, permission: 'users.view' },
@@ -69,6 +78,7 @@ export function AppSidebar() {
                 <NavMain items={mainNavItems} label="Overview" />
                 <NavMain items={salesNavItems} label="Sales" />
                 <NavMain items={purchasesNavItems} label="Purchases" />
+                <NavMain items={accountantNavItems} label="Accountant" />
                 <NavMain items={organizationNavItems} label="Organization" />
             </SidebarContent>
 

@@ -1,5 +1,6 @@
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
+import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -14,9 +15,13 @@ interface Mode {
     id: number;
     name: string;
     payments_count: number;
+    account_id: number | null;
+    account: string | null;
 }
 
-export default function PaymentModes({ modes }: { modes: Mode[] }) {
+type AccountOption = { id: number; name: string };
+
+export default function PaymentModes({ modes, accounts }: { modes: Mode[]; accounts: AccountOption[] }) {
     const [editing, setEditing] = useState<Mode | 'new' | null>(null);
 
     return (
@@ -37,6 +42,7 @@ export default function PaymentModes({ modes }: { modes: Mode[] }) {
                             <thead className="bg-muted/50 text-muted-foreground text-left text-xs uppercase">
                                 <tr>
                                     <th className="px-4 py-3 font-medium">Name</th>
+                                    <th className="px-4 py-3 font-medium">Money goes to</th>
                                     <th className="px-4 py-3 font-medium">Used by</th>
                                     <th className="px-4 py-3" />
                                 </tr>
@@ -44,7 +50,7 @@ export default function PaymentModes({ modes }: { modes: Mode[] }) {
                             <tbody className="divide-y">
                                 {modes.length === 0 && (
                                     <tr>
-                                        <td colSpan={3} className="text-muted-foreground px-4 py-8 text-center">
+                                        <td colSpan={4} className="text-muted-foreground px-4 py-8 text-center">
                                             No payment modes yet.
                                         </td>
                                     </tr>
@@ -52,6 +58,7 @@ export default function PaymentModes({ modes }: { modes: Mode[] }) {
                                 {modes.map((m) => (
                                     <tr key={m.id}>
                                         <td className="px-4 py-3 font-medium">{m.name}</td>
+                                        <td className="px-4 py-3">{m.account ?? '—'}</td>
                                         <td className="text-muted-foreground px-4 py-3">{m.payments_count} records</td>
                                         <td className="px-4 py-3">
                                             <div className="flex justify-end gap-1">
@@ -77,14 +84,17 @@ export default function PaymentModes({ modes }: { modes: Mode[] }) {
                     </div>
                 </div>
 
-                {editing && <ModeDialog mode={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+                {editing && <ModeDialog mode={editing === 'new' ? null : editing} accounts={accounts} onClose={() => setEditing(null)} />}
             </OrganizationLayout>
         </AppLayout>
     );
 }
 
-function ModeDialog({ mode, onClose }: { mode: Mode | null; onClose: () => void }) {
-    const { data, setData, post, put, errors, processing } = useForm({ name: mode?.name ?? '' });
+function ModeDialog({ mode, accounts, onClose }: { mode: Mode | null; accounts: AccountOption[]; onClose: () => void }) {
+    const { data, setData, post, put, errors, processing } = useForm({
+        name: mode?.name ?? '',
+        account_id: mode?.account_id ? String(mode.account_id) : '',
+    });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -103,6 +113,18 @@ function ModeDialog({ mode, onClose }: { mode: Mode | null; onClose: () => void 
                         <Label htmlFor="mode-name">Name</Label>
                         <Input id="mode-name" value={data.name} onChange={(e) => setData('name', e.target.value)} maxLength={50} required />
                         <InputError message={errors.name} />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="account_id">Cash or bank account</Label>
+                        <NativeSelect id="account_id" value={data.account_id} onChange={(e) => setData('account_id', e.target.value)}>
+                            {!mode && <option value="">Automatic (Cash → Cash in hand, others → Bank)</option>}
+                            {accounts.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                    {a.name}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                        <InputError message={errors.account_id} />
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="secondary" onClick={onClose}>

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Account;
 use App\Models\Company;
 use App\Models\DocumentSeries;
 use App\Models\ExpenseCategory;
@@ -32,6 +33,7 @@ class CompanyService
 
             $company->users()->attach($owner->id, ['is_owner' => true]);
             $this->createDefaultRoles($company);
+            $this->createDefaultAccounts($company);
             $this->createDefaultPaymentTerms($company);
             $this->createDefaultTaxRates($company);
             $this->createDefaultUnits($company);
@@ -135,6 +137,32 @@ class CompanyService
     {
         if ($company->logo_path) {
             Storage::disk('public')->delete($company->logo_path);
+        }
+    }
+
+    /**
+     * The starting chart of accounts. Safe to run again: existing accounts are kept, and
+     * payment modes or expense categories without an account are linked to one.
+     */
+    public function createDefaultAccounts(Company $company): void
+    {
+        foreach (config('khataflow.default_accounts') as [$code, $name, $type, $subType, $systemKey]) {
+            $exists = Account::ofCompany($company->id)
+                ->where(fn ($q) => $systemKey ? $q->where('system_key', $systemKey) : $q->where('name', $name))
+                ->exists();
+            if (! $exists) {
+                Account::create([
+                    'company_id' => $company->id, 'code' => $code, 'name' => $name,
+                    'type' => $type, 'sub_type' => $subType, 'system_key' => $systemKey,
+                ]);
+            }
+        }
+
+        foreach (PaymentMode::withoutGlobalScope('company')->where('company_id', $company->id)->whereNull('account_id')->get() as $mode) {
+            $mode->update(['account_id' => PaymentMode::defaultAccountFor($company->id, $mode->name)]);
+        }
+        foreach (ExpenseCategory::withoutGlobalScope('company')->where('company_id', $company->id)->whereNull('account_id')->get() as $category) {
+            $category->update(['account_id' => ExpenseCategory::accountFor($company->id, $category->name)]);
         }
     }
 

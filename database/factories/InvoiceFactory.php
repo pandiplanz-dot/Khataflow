@@ -27,4 +27,13 @@ class InvoiceFactory extends Factory
             'balance_due' => 1000,
         ];
     }
+
+    /** Tests often set only "total": keep the header consistent (no tax), so the invoice posts a balanced journal. */
+    public function configure(): static
+    {
+        return $this->afterMaking(function (Invoice $invoice) {
+            $taxes = (float) $invoice->cgst_total + (float) $invoice->sgst_total + (float) $invoice->igst_total + (float) $invoice->round_off;
+            $invoice->subtotal = number_format((float) $invoice->total - $taxes, 2, '.', '');
+        });
+    }
 }

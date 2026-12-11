@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Accounting\AccountController;
+use App\Http\Controllers\Accounting\JournalController;
+use App\Http\Controllers\Accounting\ReportController;
 use App\Http\Controllers\Contacts\CustomerController;
 use App\Http\Controllers\Contacts\VendorController;
 use App\Http\Controllers\DashboardController;
@@ -66,6 +69,15 @@ Route::middleware(['auth'])->group(function () {
         Route::get('bills/{bill}/attachment', [BillController::class, 'attachment'])->name('bills.attachment');
         Route::resource('vendor-payments', VendorPaymentController::class)->only(['index', 'create', 'store', 'destroy']);
         Route::resource('expenses', ExpenseController::class)->except('show');
+
+        Route::resource('accounts', AccountController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
+        Route::resource('journals', JournalController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
+        Route::prefix('reports')->name('reports.')->controller(ReportController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('profit-and-loss', 'profitAndLoss')->name('profit-and-loss');
+            Route::get('balance-sheet', 'balanceSheet')->name('balance-sheet');
+            Route::get('trial-balance', 'trialBalance')->name('trial-balance');
+        });
         Route::get('expenses/{expense}/receipt', [ExpenseController::class, 'receipt'])->name('expenses.receipt');
 
         Route::prefix('organization')->group(function () {

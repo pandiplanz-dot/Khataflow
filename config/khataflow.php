@@ -92,6 +92,13 @@ return [
             'expenses.edit' => 'Edit expenses',
             'expenses.delete' => 'Delete expenses',
         ],
+        'Accounting' => [
+            'accounts.view' => 'View chart of accounts',
+            'accounts.manage' => 'Add, edit and delete accounts',
+            'journals.view' => 'View manual journals',
+            'journals.create' => 'Record manual journals',
+            'journals.delete' => 'Delete manual journals',
+        ],
         'Reports' => [
             'reports.view' => 'View reports',
         ],
@@ -111,6 +118,7 @@ return [
             'bills.view', 'bills.create', 'bills.edit', 'bills.delete',
             'vendor_payments.view', 'vendor_payments.create', 'vendor_payments.delete',
             'expenses.view', 'expenses.create', 'expenses.edit', 'expenses.delete',
+            'accounts.view', 'accounts.manage', 'journals.view', 'journals.create', 'journals.delete',
             'reports.view',
         ],
         'Staff' => [
@@ -212,9 +220,70 @@ return [
         'estimate' => ['prefix' => 'EST-', 'padding' => 4, 'reset_yearly' => true],
         'credit_note' => ['prefix' => 'CN-', 'padding' => 4, 'reset_yearly' => true],
         'vendor_payment' => ['prefix' => 'PM-', 'padding' => 4, 'reset_yearly' => true],
+        'journal' => ['prefix' => 'JV-', 'padding' => 4, 'reset_yearly' => true],
     ],
 
     // How customers pay. Each company can add, rename or delete them.
+    /*
+    | Chart of accounts. Every account has a type (which statement it belongs to and its normal
+    | balance) and a sub-type (the section it is shown under).
+    */
+    'account_types' => [
+        'asset' => ['label' => 'Assets', 'normal' => 'debit', 'sub_types' => [
+            'cash' => 'Cash',
+            'bank' => 'Bank',
+            'receivable' => 'Accounts receivable',
+            'current_asset' => 'Other current asset',
+            'fixed_asset' => 'Fixed asset',
+        ]],
+        'liability' => ['label' => 'Liabilities', 'normal' => 'credit', 'sub_types' => [
+            'payable' => 'Accounts payable',
+            'current_liability' => 'Other current liability',
+            'long_term_liability' => 'Long-term liability',
+        ]],
+        'equity' => ['label' => 'Equity', 'normal' => 'credit', 'sub_types' => [
+            'equity' => 'Equity',
+        ]],
+        'income' => ['label' => 'Income', 'normal' => 'credit', 'sub_types' => [
+            'income' => 'Income',
+            'other_income' => 'Other income',
+        ]],
+        'expense' => ['label' => 'Expenses', 'normal' => 'debit', 'sub_types' => [
+            'cost_of_sales' => 'Cost of goods sold',
+            'expense' => 'Expense',
+            'other_expense' => 'Other expense',
+        ]],
+    ],
+
+    // Accounts a new company starts with: [code, name, type, sub-type, system key].
+    // System accounts are used by automatic postings; they can be renamed but not deleted.
+    // Expense categories get their own expense accounts (60xx) when they are created.
+    'default_accounts' => [
+        ['1000', 'Cash in hand', 'asset', 'cash', 'cash'],
+        ['1010', 'Bank account', 'asset', 'bank', 'bank'],
+        ['1100', 'Accounts receivable', 'asset', 'receivable', 'receivable'],
+        ['1200', 'Input CGST', 'asset', 'current_asset', 'input_cgst'],
+        ['1201', 'Input SGST', 'asset', 'current_asset', 'input_sgst'],
+        ['1202', 'Input IGST', 'asset', 'current_asset', 'input_igst'],
+        ['1500', 'Furniture and equipment', 'asset', 'fixed_asset', null],
+        ['2000', 'Accounts payable', 'liability', 'payable', 'payable'],
+        ['2100', 'Output CGST', 'liability', 'current_liability', 'output_cgst'],
+        ['2101', 'Output SGST', 'liability', 'current_liability', 'output_sgst'],
+        ['2102', 'Output IGST', 'liability', 'current_liability', 'output_igst'],
+        ['2500', 'Loans', 'liability', 'long_term_liability', null],
+        ['3000', 'Owner’s capital', 'equity', 'equity', null],
+        ['3100', 'Owner’s drawings', 'equity', 'equity', null],
+        ['3200', 'Retained earnings', 'equity', 'equity', 'retained_earnings'],
+        ['4000', 'Sales', 'income', 'income', 'sales'],
+        ['4100', 'Sales returns and discounts', 'income', 'income', 'sales_returns'],
+        ['4500', 'Other income', 'income', 'other_income', null],
+        ['4900', 'Rounding', 'income', 'other_income', 'rounding'],
+        ['5000', 'Purchases', 'expense', 'cost_of_sales', 'purchases'],
+    ],
+
+    // Accounts a manual journal may not use: their balances come only from documents.
+    'journal_locked_accounts' => ['receivable', 'payable'],
+
     'default_payment_modes' => ['Bank transfer', 'UPI', 'Cash', 'Cheque', 'Card'],
 
     // Expense categories a new company starts with. Each company can add, rename or delete them.
