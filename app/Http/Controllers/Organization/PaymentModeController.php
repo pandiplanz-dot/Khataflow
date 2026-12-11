@@ -15,7 +15,12 @@ class PaymentModeController extends Controller
     public function index(): Response
     {
         return Inertia::render('organization/payment-modes', [
-            'modes' => PaymentMode::withCount('payments')->orderBy('id')->get(),
+            'modes' => PaymentMode::withCount(['payments', 'vendorPayments', 'expenses'])->orderBy('id')->get()
+                ->map(fn (PaymentMode $m) => [
+                    'id' => $m->id,
+                    'name' => $m->name,
+                    'payments_count' => $m->payments_count + $m->vendor_payments_count + $m->expenses_count,
+                ]),
         ]);
     }
 
@@ -35,8 +40,8 @@ class PaymentModeController extends Controller
 
     public function destroy(PaymentMode $paymentMode): RedirectResponse
     {
-        if ($paymentMode->payments()->exists()) {
-            return back()->with('error', "\"{$paymentMode->name}\" is used by recorded payments and cannot be deleted.");
+        if ($paymentMode->payments()->exists() || $paymentMode->vendorPayments()->exists() || $paymentMode->expenses()->exists()) {
+            return back()->with('error', "\"{$paymentMode->name}\" is used by recorded payments or expenses and cannot be deleted.");
         }
 
         $paymentMode->delete();

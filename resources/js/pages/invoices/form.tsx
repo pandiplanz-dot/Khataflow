@@ -1,5 +1,16 @@
 import { FormField, FormSection } from '@/components/form-field';
-import InputError from '@/components/input-error';
+import {
+    type CatalogItem,
+    type EditorLine,
+    type SavedLine,
+    LineItemsTable,
+    TotalsBox,
+    lineErrorLookup,
+    lineFromSaved,
+    linesForMath,
+    linesForSubmit,
+    newLine,
+} from '@/components/line-items-editor';
 import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,10 +18,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/hooks/use-can';
 import AppLayout from '@/layouts/app-layout';
 import { addDays, calculateInvoice, today } from '@/lib/invoice-math';
-import { cleanAmount, formatMoney, formatPercent } from '@/lib/money';
 import { type PaymentTerm, type State } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Info, LoaderCircle, Plus, Trash2 } from 'lucide-react';
+import { Info, LoaderCircle } from 'lucide-react';
 import { FormEventHandler, useMemo, useRef } from 'react';
 
 interface Customer {
@@ -21,29 +31,6 @@ interface Customer {
     gst_treatment: string;
     place_of_supply_id: number | null;
     payment_term_id: number | null;
-}
-
-interface CatalogItem {
-    id: number;
-    name: string;
-    description: string | null;
-    hsn_sac: string | null;
-    unit: string | null;
-    rate: string | null;
-    tax_preference: string;
-    tax_rate_id: number | null;
-}
-
-interface SavedLine {
-    item_id: number | null;
-    name: string;
-    description: string | null;
-    hsn_sac: string | null;
-    quantity: string;
-    rate: string;
-    discount_percent: string;
-    tax_preference: string;
-    tax_rate: string;
 }
 
 interface SavedInvoice {
@@ -74,19 +61,6 @@ interface Props {
     preselectedCustomerId?: number | null;
 }
 
-/** One editable row. "tax" is "rate:<id>" for taxable lines, or the tax preference otherwise. */
-type Line = {
-    key: number;
-    item_id: string;
-    name: string;
-    description: string;
-    hsn_sac: string;
-    quantity: string;
-    rate: string;
-    discount_percent: string;
-    tax: string;
-};
-
 type FormData = {
     contact_id: string;
     invoice_number: string;
@@ -96,37 +70,16 @@ type FormData = {
     place_of_supply_id: string;
     customer_notes: string;
     terms: string;
-    lines: Line[];
+    lines: EditorLine[];
 };
 
-let nextKey = 1;
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
-const isBlank = (l: Line) => !l.name.trim() && !l.item_id;
 
 export default function InvoiceForm(props: Props) {
     const { invoice, customers, items, taxRates, defaultTaxRateId, paymentTerms, states, taxPreferences, settings, nextNumber } = props;
     const can = useCan();
     const isEdit = invoice !== null;
     const pageTitle = isEdit ? `Edit ${invoice.invoice_number}` : 'New invoice';
-
-    const emptyLine = (): Line => ({
-        key: nextKey++,
-        item_id: '',
-        name: '',
-        description: '',
-        hsn_sac: '',
-        quantity: '1',
-        rate: '',
-        discount_percent: '',
-        tax: defaultTaxRateId ? `rate:${defaultTaxRateId}` : 'exempt',
-    });
-
-    // A saved line stores the percentage, not the rate record: find the company rate with that percentage.
-    const savedTax = (l: SavedLine) => {
-        if (l.tax_preference !== 'taxable') return l.tax_preference;
-        const match = taxRates.find((r) => Number(r.rate) === Number(l.tax_rate));
-        return match ? `rate:${match.id}` : '';
-    };
 
     const initial = (): FormData => {
         if (invoice) {
@@ -139,17 +92,7 @@ export default function InvoiceForm(props: Props) {
                 place_of_supply_id: str(invoice.place_of_supply_id),
                 customer_notes: str(invoice.customer_notes),
                 terms: str(invoice.terms),
-                lines: invoice.items.map((l) => ({
-                    key: nextKey++,
-                    item_id: str(l.item_id),
-                    name: l.name,
-                    description: str(l.description),
-                    hsn_sac: str(l.hsn_sac),
-                    quantity: String(Number(l.quantity)),
-                    rate: l.rate,
-                    discount_percent: Number(l.discount_percent) ? String(Number(l.discount_percent)) : '',
-                    tax: savedTax(l),
-                })),
+                lines: invoice.items.map((l) => lineFromSaved(l, taxRates)),
             };
         }
         const date = today();
@@ -162,7 +105,7 @@ export default function InvoiceForm(props: Props) {
             place_of_supply_id: '',
             customer_notes: str(settings.notes),
             terms: str(settings.terms),
-            lines: [emptyLine()],
+            lines: [newLine(defaultTaxRateId)],
         };
         const pre = customers.find((c) => c.id === props.preselectedCustomerId);
         return pre ? { ...base, ...customerDefaults(pre, base.invoice_date) } : base;
@@ -179,7 +122,7 @@ export default function InvoiceForm(props: Props) {
     }
 
     const { data, setData, transform, post, put, errors, processing } = useForm<FormData>(initial());
-    const errorIndex = useRef<number[]>([]);
+    const errorLookup = useRef<ReturnType<typeof lineErrorLookup> | null>(null);
 
     const customer = customers.find((c) => String(c.id) === data.contact_id);
     const overseas = customer?.gst_treatment === 'overseas';
@@ -187,19 +130,8 @@ export default function InvoiceForm(props: Props) {
         overseas || customer?.gst_treatment === 'sez' || (data.place_of_supply_id !== '' && Number(data.place_of_supply_id) !== settings.state_id);
     const companyState = states.find((s) => s.id === settings.state_id);
 
-    const taxPercent = (tax: string) => {
-        if (!tax.startsWith('rate:')) return 0;
-        return Number(taxRates.find((r) => `rate:${r.id}` === tax)?.rate ?? 0);
-    };
-
     const totals = useMemo(
-        () =>
-            calculateInvoice(
-                data.lines.map((l) => ({ quantity: l.quantity, rate: l.rate, discount_percent: l.discount_percent, tax_percent: taxPercent(l.tax) })),
-                interState,
-                settings.charges_tax,
-                settings.round_off,
-            ),
+        () => calculateInvoice(linesForMath(data.lines, taxRates), interState, settings.charges_tax, settings.round_off),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [data.lines, interState],
     );
@@ -219,62 +151,21 @@ export default function InvoiceForm(props: Props) {
         setData((prev) => ({ ...prev, invoice_date: date, due_date: term && date ? addDays(date, term.days) : prev.due_date }));
     };
 
-    const updateLine = (key: number, changes: Partial<Line>) =>
-        setData((prev) => ({ ...prev, lines: prev.lines.map((l) => (l.key === key ? { ...l, ...changes } : l)) }));
-
-    const pickItem = (key: number, itemId: string) => {
-        const item = items.find((i) => String(i.id) === itemId);
-        if (!item) return updateLine(key, { item_id: '' });
-        updateLine(key, {
-            item_id: itemId,
-            name: item.name,
-            description: str(item.description),
-            hsn_sac: str(item.hsn_sac),
-            rate: item.rate ? String(Number(item.rate)) : '',
-            tax: item.tax_preference === 'taxable' ? (item.tax_rate_id ? `rate:${item.tax_rate_id}` : '') : item.tax_preference,
-        });
-    };
-
-    const removeLine = (key: number) =>
-        setData((prev) => {
-            const lines = prev.lines.filter((l) => l.key !== key);
-            return { ...prev, lines: lines.length ? lines : [emptyLine()] };
-        });
-
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        // Blank rows are dropped before sending; remember where each sent row sits so errors land on the right row.
-        errorIndex.current = [];
-        data.lines.forEach((l, i) => {
-            if (!isBlank(l)) errorIndex.current[i] = errorIndex.current.filter((x) => x !== undefined).length;
-        });
+        errorLookup.current = lineErrorLookup(data.lines);
 
         transform((d) => ({
             ...d,
             auto_number: !isEdit && d.invoice_number === nextNumber,
-            lines: d.lines
-                .filter((l) => !isBlank(l))
-                .map((l) => ({
-                    item_id: l.item_id || null,
-                    name: l.name,
-                    description: l.description || null,
-                    hsn_sac: l.hsn_sac || null,
-                    quantity: l.quantity,
-                    rate: l.rate,
-                    discount_percent: l.discount_percent || 0,
-                    tax_preference: l.tax.startsWith('rate:') ? 'taxable' : l.tax || 'taxable',
-                    tax_rate_id: l.tax.startsWith('rate:') ? Number(l.tax.slice(5)) : null,
-                })),
+            lines: linesForSubmit(d.lines),
         }));
 
         if (isEdit) put(route('invoices.update', invoice.id), { preserveScroll: true });
         else post(route('invoices.store'), { preserveScroll: true });
     };
 
-    const lineError = (i: number, field: string) => {
-        const sent = errorIndex.current[i];
-        return sent === undefined ? undefined : (errors as Record<string, string>)[`lines.${sent}.${field}`];
-    };
+    const lineError = (i: number, field: string) => errorLookup.current?.(errors as Record<string, string>)(i, field);
 
     const taxHint = !customer
         ? null
@@ -396,144 +287,19 @@ export default function InvoiceForm(props: Props) {
                 </FormSection>
 
                 <FormSection title="Items">
-                    <div className="overflow-x-auto rounded-lg border">
-                        <table className="w-full min-w-[900px] text-sm">
-                            <thead className="bg-muted/50 text-muted-foreground text-left text-xs uppercase">
-                                <tr>
-                                    <th className="px-3 py-2 font-medium">Item</th>
-                                    <th className="w-28 px-3 py-2 font-medium">HSN/SAC</th>
-                                    <th className="w-24 px-3 py-2 text-right font-medium">Qty</th>
-                                    <th className="w-32 px-3 py-2 text-right font-medium">Rate (₹)</th>
-                                    <th className="w-20 px-3 py-2 text-right font-medium">Disc %</th>
-                                    <th className="w-40 px-3 py-2 font-medium">Tax</th>
-                                    <th className="w-32 px-3 py-2 text-right font-medium">Amount</th>
-                                    <th className="w-10" />
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                {data.lines.map((line, i) => (
-                                    <tr key={line.key} className="align-top">
-                                        <td className="space-y-2 px-3 py-2">
-                                            <NativeSelect
-                                                aria-label={`Item for row ${i + 1}`}
-                                                value={line.item_id}
-                                                onChange={(e) => pickItem(line.key, e.target.value)}
-                                                className="h-9"
-                                            >
-                                                <option value="">{items.length ? 'Pick an item, or type below' : 'Type the item below'}</option>
-                                                {items.map((it) => (
-                                                    <option key={it.id} value={it.id}>
-                                                        {it.name}
-                                                    </option>
-                                                ))}
-                                            </NativeSelect>
-                                            <Input
-                                                aria-label={`Name for row ${i + 1}`}
-                                                placeholder="Item name"
-                                                value={line.name}
-                                                onChange={(e) => updateLine(line.key, { name: e.target.value })}
-                                                className="h-9"
-                                                maxLength={150}
-                                            />
-                                            <InputError message={lineError(i, 'name')} />
-                                            <Textarea
-                                                aria-label={`Description for row ${i + 1}`}
-                                                placeholder="Description (optional)"
-                                                value={line.description}
-                                                onChange={(e) => updateLine(line.key, { description: e.target.value })}
-                                                rows={1}
-                                                className="min-h-9 text-xs"
-                                            />
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            <Input
-                                                aria-label={`HSN/SAC for row ${i + 1}`}
-                                                inputMode="numeric"
-                                                value={line.hsn_sac}
-                                                onChange={(e) => updateLine(line.key, { hsn_sac: e.target.value.replace(/\D/g, '').slice(0, 8) })}
-                                                className="h-9 font-mono"
-                                            />
-                                            <InputError message={lineError(i, 'hsn_sac')} />
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            <Input
-                                                aria-label={`Quantity for row ${i + 1}`}
-                                                inputMode="decimal"
-                                                value={line.quantity}
-                                                onChange={(e) => updateLine(line.key, { quantity: e.target.value.replace(/[^\d.]/g, '') })}
-                                                className="h-9 text-right tabular-nums"
-                                            />
-                                            <InputError message={lineError(i, 'quantity')} />
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            <Input
-                                                aria-label={`Rate for row ${i + 1}`}
-                                                inputMode="decimal"
-                                                value={line.rate}
-                                                onChange={(e) => updateLine(line.key, { rate: cleanAmount(e.target.value) })}
-                                                placeholder="0.00"
-                                                className="h-9 text-right tabular-nums"
-                                            />
-                                            <InputError message={lineError(i, 'rate')} />
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            <Input
-                                                aria-label={`Discount for row ${i + 1}`}
-                                                inputMode="decimal"
-                                                value={line.discount_percent}
-                                                onChange={(e) => updateLine(line.key, { discount_percent: cleanAmount(e.target.value) })}
-                                                placeholder="0"
-                                                className="h-9 text-right tabular-nums"
-                                            />
-                                            <InputError message={lineError(i, 'discount_percent')} />
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            <NativeSelect
-                                                aria-label={`Tax for row ${i + 1}`}
-                                                value={line.tax}
-                                                onChange={(e) => updateLine(line.key, { tax: e.target.value })}
-                                                className="h-9"
-                                                disabled={!settings.charges_tax}
-                                            >
-                                                <option value="">Choose</option>
-                                                {taxRates.map((r) => (
-                                                    <option key={r.id} value={`rate:${r.id}`}>
-                                                        {interState ? 'IGST' : 'GST'} {formatPercent(r.rate)}
-                                                    </option>
-                                                ))}
-                                                {Object.entries(taxPreferences)
-                                                    .filter(([v]) => v !== 'taxable')
-                                                    .map(([v, label]) => (
-                                                        <option key={v} value={v}>
-                                                            {label}
-                                                        </option>
-                                                    ))}
-                                            </NativeSelect>
-                                            <InputError message={lineError(i, 'tax_rate_id')} />
-                                        </td>
-                                        <td className="px-3 py-2 pt-4 text-right font-medium tabular-nums">
-                                            {formatMoney(totals.lines[i]?.taxable ?? 0)}
-                                        </td>
-                                        <td className="px-1 py-2">
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                aria-label={`Remove row ${i + 1}`}
-                                                onClick={() => removeLine(line.key)}
-                                            >
-                                                <Trash2 className="text-muted-foreground size-4" />
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                    <InputError message={errors['lines' as keyof typeof errors]} />
-                    <Button type="button" variant="outline" size="sm" onClick={() => setData('lines', [...data.lines, emptyLine()])}>
-                        <Plus className="size-4" /> Add row
-                    </Button>
+                    <LineItemsTable
+                        lines={data.lines}
+                        setLines={(update) => setData((prev) => ({ ...prev, lines: update(prev.lines) }))}
+                        items={items}
+                        taxRates={taxRates}
+                        taxPreferences={taxPreferences}
+                        defaultTaxRateId={defaultTaxRateId}
+                        chargesTax={settings.charges_tax}
+                        interState={interState}
+                        totals={totals}
+                        lineError={lineError}
+                        error={errors['lines' as keyof typeof errors]}
+                    />
                 </FormSection>
 
                 <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
@@ -551,23 +317,7 @@ export default function InvoiceForm(props: Props) {
                         </FormField>
                     </div>
 
-                    <div className="bg-muted/30 h-fit rounded-lg border p-4 text-sm">
-                        <TotalRow label="Sub total" value={totals.subtotal} />
-                        {settings.charges_tax &&
-                            (interState ? (
-                                <TotalRow label="IGST" value={totals.igst} />
-                            ) : (
-                                <>
-                                    <TotalRow label="CGST" value={totals.cgst} />
-                                    <TotalRow label="SGST" value={totals.sgst} />
-                                </>
-                            ))}
-                        {settings.round_off && <TotalRow label="Round off" value={totals.roundOff} />}
-                        <div className="mt-2 flex justify-between border-t pt-3 text-base font-semibold">
-                            <span>Total</span>
-                            <span className="tabular-nums">{formatMoney(totals.total)}</span>
-                        </div>
-                    </div>
+                    <TotalsBox totals={totals} chargesTax={settings.charges_tax} interState={interState} roundOff={settings.round_off} />
                 </div>
 
                 <div className="flex items-center gap-3 border-t pt-6">
@@ -581,14 +331,5 @@ export default function InvoiceForm(props: Props) {
                 </div>
             </form>
         </AppLayout>
-    );
-}
-
-function TotalRow({ label, value }: { label: string; value: number }) {
-    return (
-        <div className="flex justify-between py-1">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="tabular-nums">{formatMoney(value)}</span>
-        </div>
     );
 }

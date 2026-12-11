@@ -5,15 +5,13 @@ namespace App\Services;
 use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Invoice;
-use App\Models\Item;
-use App\Models\TaxRate;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class InvoiceService
 {
-    public function __construct(private InvoiceCalculator $calculator, private NumberSeries $numbers) {}
+    public function __construct(private InvoiceCalculator $calculator, private NumberSeries $numbers, private DocumentLines $documentLines) {}
 
     /**
      * @param  array  $data  validated invoice fields (InvoiceRequest::invoiceData)
@@ -49,7 +47,7 @@ class InvoiceService
         $chargesTax = $company->chargesTax();
 
         $result = $this->calculator->calculate(
-            $this->withItemDetails($lines),
+            $this->documentLines->prepare($lines),
             $interState,
             $chargesTax,
             (bool) $company->round_off_total,
@@ -92,25 +90,5 @@ class InvoiceService
         }
 
         return $placeOfSupplyId !== null && $placeOfSupplyId !== $company->state_id;
-    }
-
-    /** Add the tax percentage and unit name to each line from the company's own records. */
-    private function withItemDetails(array $lines): array
-    {
-        $rates = TaxRate::pluck('rate', 'id');
-        $items = Item::withTrashed()->with('unit:id,name')->whereIn('id', array_filter(array_column($lines, 'item_id')))->get()->keyBy('id');
-
-        return array_map(fn (array $line) => [
-            'item_id' => $line['item_id'] ?? null,
-            'name' => $line['name'],
-            'description' => $line['description'] ?? null,
-            'hsn_sac' => $line['hsn_sac'] ?? null,
-            'unit' => isset($line['item_id']) ? $items->get($line['item_id'])?->unit?->name : null,
-            'quantity' => $line['quantity'],
-            'rate' => $line['rate'],
-            'discount_percent' => $line['discount_percent'] ?? 0,
-            'tax_preference' => $line['tax_preference'],
-            'tax_rate' => $line['tax_preference'] === 'taxable' ? (float) $rates[$line['tax_rate_id']] : 0,
-        ], $lines);
     }
 }

@@ -63,6 +63,39 @@ class InvoiceCalculator
         ];
     }
 
+    /**
+     * GST inside a single expense amount. When the amount includes tax, the taxable value is
+     * amount × 100 / (100 + rate); otherwise tax is added on top. Same rounding as invoice lines.
+     *
+     * @return array{taxable_amount: string, cgst_amount: string, sgst_amount: string, igst_amount: string, total: string}
+     */
+    public function expense(float|string $amount, float|string $percent, bool $includesTax, bool $interState): array
+    {
+        $amountPaise = (int) round(((float) $amount) * 100);
+        $percent = (float) $percent;
+        $taxable = $includesTax ? (int) round($amountPaise * 100 / (100 + $percent)) : $amountPaise;
+
+        if ($interState) {
+            $igst = $includesTax ? $amountPaise - $taxable : (int) round($taxable * $percent / 100);
+            $cgst = $sgst = 0;
+        } else {
+            $igst = 0;
+            $cgst = $sgst = (int) round($taxable * $percent / 200);
+            if ($includesTax) {
+                // Keep the total exactly as entered: any odd paisa goes back into the taxable value.
+                $taxable = $amountPaise - $cgst - $sgst;
+            }
+        }
+
+        return [
+            'taxable_amount' => $this->money($taxable),
+            'cgst_amount' => $this->money($cgst),
+            'sgst_amount' => $this->money($sgst),
+            'igst_amount' => $this->money($igst),
+            'total' => $this->money($taxable + $cgst + $sgst + $igst),
+        ];
+    }
+
     private function money(int|float $paise): string
     {
         return number_format($paise / 100, 2, '.', '');

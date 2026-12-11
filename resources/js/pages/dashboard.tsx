@@ -18,6 +18,9 @@ interface Stats {
     collectedThisMonth: string;
     salesThisYear: string;
     financialYear: string;
+    payables: string;
+    payablesOverdue: string;
+    spentThisMonth: string;
     monthly: { month: string; sales: number; collected: number }[];
     aging: { label: string; amount: number }[];
     topCustomers: { contact_id: number; name: string; balance: string; invoices: number }[];
@@ -120,6 +123,13 @@ export default function Dashboard({ stats }: { stats: Stats | null }) {
                                 <Tile label="Invoiced this month" value={formatMoney(stats.salesThisMonth)} />
                                 <Tile label="Collected this month" value={formatMoney(stats.collectedThisMonth)} />
                                 <Tile label={`Invoiced in FY ${stats.financialYear}`} value={formatMoney(stats.salesThisYear)} />
+                                <Tile label="You owe vendors" value={formatMoney(stats.payables)} href={route('bills.index', { status: 'unpaid' })} />
+                                <Tile
+                                    label="Bills overdue"
+                                    value={formatMoney(stats.payablesOverdue)}
+                                    href={Number(stats.payablesOverdue) > 0 ? route('bills.index', { status: 'overdue' }) : undefined}
+                                />
+                                <Tile label="Spent this month" hint="Bills + expenses" value={formatMoney(stats.spentThisMonth)} />
                             </div>
                         </div>
 
@@ -197,12 +207,21 @@ export default function Dashboard({ stats }: { stats: Stats | null }) {
     );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="rounded-xl border p-5">
+function Tile({ label, value, hint, href }: { label: string; value: string; hint?: string; href?: string }) {
+    const body = (
+        <>
             <div className="text-muted-foreground text-sm">{label}</div>
             <div className="mt-2 text-xl font-semibold tracking-tight break-all xl:text-2xl">{value}</div>
-        </div>
+            {hint && <div className="text-muted-foreground mt-1 text-xs">{hint}</div>}
+        </>
+    );
+
+    return href ? (
+        <Link href={href} className="hover:bg-muted/40 rounded-xl border p-5 transition-colors">
+            {body}
+        </Link>
+    ) : (
+        <div className="rounded-xl border p-5">{body}</div>
     );
 }
 

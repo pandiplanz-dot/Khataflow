@@ -15,6 +15,7 @@ const items: NavItem[] = [
     { title: 'Units', url: '/organization/units', permission: 'company.manage' },
     { title: 'Invoice settings', url: '/organization/invoice-settings', permission: 'company.manage' },
     { title: 'Payment modes', url: '/organization/payment-modes', permission: 'company.manage' },
+    { title: 'Expense categories', url: '/organization/expense-categories', permission: 'company.manage' },
 ];
 
 export default function OrganizationLayout({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {

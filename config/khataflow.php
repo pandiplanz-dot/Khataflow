@@ -64,6 +64,34 @@ return [
             'payments.create' => 'Record payments',
             'payments.delete' => 'Delete payments',
         ],
+        'Estimates' => [
+            'estimates.view' => 'View estimates',
+            'estimates.create' => 'Create estimates',
+            'estimates.edit' => 'Edit estimates and convert them to invoices',
+            'estimates.delete' => 'Delete estimates',
+        ],
+        'Credit notes' => [
+            'credit_notes.view' => 'View credit notes',
+            'credit_notes.create' => 'Create credit notes',
+            'credit_notes.delete' => 'Delete credit notes',
+        ],
+        'Bills' => [
+            'bills.view' => 'View vendor bills',
+            'bills.create' => 'Record vendor bills',
+            'bills.edit' => 'Edit and void vendor bills',
+            'bills.delete' => 'Delete vendor bills',
+        ],
+        'Payments made' => [
+            'vendor_payments.view' => 'View payments made',
+            'vendor_payments.create' => 'Record payments to vendors',
+            'vendor_payments.delete' => 'Delete payments made',
+        ],
+        'Expenses' => [
+            'expenses.view' => 'View expenses',
+            'expenses.create' => 'Record expenses',
+            'expenses.edit' => 'Edit expenses',
+            'expenses.delete' => 'Delete expenses',
+        ],
         'Reports' => [
             'reports.view' => 'View reports',
         ],
@@ -78,6 +106,11 @@ return [
             'items.view', 'items.create', 'items.edit', 'items.delete',
             'invoices.view', 'invoices.create', 'invoices.edit', 'invoices.delete', 'invoices.send',
             'payments.view', 'payments.create', 'payments.delete',
+            'estimates.view', 'estimates.create', 'estimates.edit', 'estimates.delete',
+            'credit_notes.view', 'credit_notes.create', 'credit_notes.delete',
+            'bills.view', 'bills.create', 'bills.edit', 'bills.delete',
+            'vendor_payments.view', 'vendor_payments.create', 'vendor_payments.delete',
+            'expenses.view', 'expenses.create', 'expenses.edit', 'expenses.delete',
             'reports.view',
         ],
         'Staff' => [
@@ -86,6 +119,8 @@ return [
             'items.view',
             'invoices.view', 'invoices.create',
             'payments.view',
+            'estimates.view', 'estimates.create',
+            'expenses.view', 'expenses.create',
         ],
     ],
 
@@ -174,10 +209,48 @@ return [
     'document_series' => [
         'invoice' => ['prefix' => 'INV-', 'padding' => 4, 'reset_yearly' => true],
         'payment' => ['prefix' => 'PAY-', 'padding' => 4, 'reset_yearly' => true],
+        'estimate' => ['prefix' => 'EST-', 'padding' => 4, 'reset_yearly' => true],
+        'credit_note' => ['prefix' => 'CN-', 'padding' => 4, 'reset_yearly' => true],
+        'vendor_payment' => ['prefix' => 'PM-', 'padding' => 4, 'reset_yearly' => true],
     ],
 
     // How customers pay. Each company can add, rename or delete them.
     'default_payment_modes' => ['Bank transfer', 'UPI', 'Cash', 'Cheque', 'Card'],
+
+    // Expense categories a new company starts with. Each company can add, rename or delete them.
+    'default_expense_categories' => [
+        'Rent', 'Electricity', 'Salaries and wages', 'Travel', 'Fuel', 'Office supplies', 'Internet and phone',
+        'Professional fees', 'Repairs and maintenance', 'Advertising', 'Bank charges', 'Miscellaneous',
+    ],
+
+    'estimate_statuses' => [
+        'draft' => 'Draft',
+        'sent' => 'Sent',
+        'accepted' => 'Accepted',
+        'declined' => 'Declined',
+        'invoiced' => 'Invoiced',
+    ],
+
+    'bill_statuses' => [
+        'open' => 'Open',
+        'partially_paid' => 'Partially paid',
+        'paid' => 'Paid',
+    ],
+
+    // Reasons for a credit note under GST (Section 34), printed on the note.
+    'credit_note_reasons' => [
+        'sales_return' => 'Sales return',
+        'post_sale_discount' => 'Post-sale discount',
+        'deficiency_in_services' => 'Deficiency in services',
+        'correction_in_invoice' => 'Correction in invoice',
+        'change_in_pos' => 'Change in place of supply',
+        'finalization_of_provisional_assessment' => 'Finalisation of provisional assessment',
+        'others' => 'Others',
+    ],
+
+    // Receipts and bill attachments: images or PDF, stored privately (not publicly reachable).
+    'attachment_max_kb' => 5120,
+    'attachment_mimes' => ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
 
     'invoice_statuses' => [
         'draft' => 'Draft',

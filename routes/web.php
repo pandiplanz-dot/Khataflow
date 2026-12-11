@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\Organization\CompanyController;
 use App\Http\Controllers\Organization\CompanySetupController;
+use App\Http\Controllers\Organization\ExpenseCategoryController;
 use App\Http\Controllers\Organization\InvoiceSettingsController;
 use App\Http\Controllers\Organization\PaymentModeController;
 use App\Http\Controllers\Organization\PaymentTermController;
@@ -13,6 +14,9 @@ use App\Http\Controllers\Organization\RoleController;
 use App\Http\Controllers\Organization\TaxRateController;
 use App\Http\Controllers\Organization\UnitController;
 use App\Http\Controllers\Organization\UserController;
+use App\Http\Controllers\Purchases\BillController;
+use App\Http\Controllers\Purchases\ExpenseController;
+use App\Http\Controllers\Purchases\VendorPaymentController;
 use App\Http\Controllers\Sales\InvoiceController;
 use App\Http\Controllers\Sales\PaymentController;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +52,13 @@ Route::middleware(['auth'])->group(function () {
 
         Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store', 'destroy']);
 
+        // Purchases. Bills and expenses take file uploads, so updates arrive as POST with _method=PUT.
+        Route::resource('bills', BillController::class);
+        Route::get('bills/{bill}/attachment', [BillController::class, 'attachment'])->name('bills.attachment');
+        Route::resource('vendor-payments', VendorPaymentController::class)->only(['index', 'create', 'store', 'destroy']);
+        Route::resource('expenses', ExpenseController::class)->except('show');
+        Route::get('expenses/{expense}/receipt', [ExpenseController::class, 'receipt'])->name('expenses.receipt');
+
         Route::prefix('organization')->group(function () {
             Route::middleware('permission:company.manage')->group(function () {
                 Route::get('company', [CompanyController::class, 'edit'])->name('company.edit');
@@ -58,6 +69,7 @@ Route::middleware(['auth'])->group(function () {
                 Route::resource('tax-rates', TaxRateController::class)->only(['index', 'store', 'update', 'destroy']);
                 Route::resource('units', UnitController::class)->only(['index', 'store', 'update', 'destroy']);
                 Route::resource('payment-modes', PaymentModeController::class)->only(['index', 'store', 'update', 'destroy']);
+                Route::resource('expense-categories', ExpenseCategoryController::class)->only(['index', 'store', 'update', 'destroy']);
                 Route::get('invoice-settings', [InvoiceSettingsController::class, 'edit'])->name('invoice-settings.edit');
                 Route::put('invoice-settings', [InvoiceSettingsController::class, 'update'])->name('invoice-settings.update');
             });

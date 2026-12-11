@@ -16,4 +16,14 @@ class PaymentMode extends Model
     {
         return $this->hasMany(Payment::class);
     }
+
+    public function vendorPayments(): HasMany
+    {
+        return $this->hasMany(VendorPayment::class);
+    }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
 }

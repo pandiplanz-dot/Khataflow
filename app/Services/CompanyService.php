@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Company;
 use App\Models\DocumentSeries;
+use App\Models\ExpenseCategory;
 use App\Models\PaymentMode;
 use App\Models\PaymentTerm;
 use App\Models\TaxRate;
@@ -36,6 +37,7 @@ class CompanyService
             $this->createDefaultUnits($company);
             $this->createDefaultSeries($company);
             $this->createDefaultPaymentModes($company);
+            $this->createDefaultExpenseCategories($company);
 
             $owner->switchCompany($company);
             $owner->assignRole(config('khataflow.admin_role'));
@@ -112,7 +114,8 @@ class CompanyService
     public function createDefaultSeries(Company $company): void
     {
         foreach (config('khataflow.document_series') as $type => $settings) {
-            DocumentSeries::create(['company_id' => $company->id, 'type' => $type] + $settings);
+            // firstOrCreate: safe to re-run when a new document type is added for existing companies.
+            DocumentSeries::withoutGlobalScope('company')->firstOrCreate(['company_id' => $company->id, 'type' => $type], $settings);
         }
     }
 
@@ -132,6 +135,13 @@ class CompanyService
     {
         if ($company->logo_path) {
             Storage::disk('public')->delete($company->logo_path);
+        }
+    }
+
+    public function createDefaultExpenseCategories(Company $company): void
+    {
+        foreach (config('khataflow.default_expense_categories') as $name) {
+            ExpenseCategory::withoutGlobalScope('company')->firstOrCreate(['company_id' => $company->id, 'name' => $name]);
         }
     }
 }

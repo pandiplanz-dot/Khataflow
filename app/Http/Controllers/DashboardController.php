@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bill;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Payment;
 use Illuminate\Http\Request;
@@ -56,6 +58,12 @@ class DashboardController extends Controller
                 'collectedThisMonth' => (string) Payment::where('payment_date', '>=', $monthStart)->sum('amount'),
                 'salesThisYear' => (string) $issued()->where('invoice_date', '>=', $fyStart)->sum('total'),
                 'financialYear' => $company->financialYear($today),
+                'payables' => (string) Bill::unpaid()->sum('balance_due'),
+                'payablesOverdue' => (string) Bill::overdue()->sum('balance_due'),
+                'spentThisMonth' => number_format(
+                    (float) Bill::where('bill_date', '>=', $monthStart)->sum('total') + (float) Expense::where('expense_date', '>=', $monthStart)->sum('total'),
+                    2, '.', '',
+                ),
                 'monthly' => $months->map(fn ($m) => [
                     'month' => $m->format('M Y'),
                     'sales' => (float) ($sales[$m->format('Y-m')] ?? 0),

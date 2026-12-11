@@ -4,6 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import {
+    Banknote,
     Building2,
     CalendarClock,
     FileText,
@@ -12,9 +13,12 @@ import {
     Package,
     Percent,
     Receipt,
+    ReceiptIndianRupee,
     Ruler,
+    ScrollText,
     ShieldCheck,
     Store,
+    Tags,
     UserRound,
     Users,
     Wallet,
@@ -31,7 +35,12 @@ const salesNavItems: NavItem[] = [
     { title: 'Payments received', url: '/payments', icon: IndianRupee, permission: 'payments.view' },
 ];
 
-const purchasesNavItems: NavItem[] = [{ title: 'Vendors', url: '/vendors', icon: Store, permission: 'vendors.view' }];
+const purchasesNavItems: NavItem[] = [
+    { title: 'Vendors', url: '/vendors', icon: Store, permission: 'vendors.view' },
+    { title: 'Bills', url: '/bills', icon: ScrollText, permission: 'bills.view' },
+    { title: 'Payments made', url: '/vendor-payments', icon: Banknote, permission: 'vendor_payments.view' },
+    { title: 'Expenses', url: '/expenses', icon: ReceiptIndianRupee, permission: 'expenses.view' },
+];
 
 const organizationNavItems: NavItem[] = [
     { title: 'Company', url: '/organization/company', icon: Building2, permission: 'company.manage' },
@@ -42,6 +51,7 @@ const organizationNavItems: NavItem[] = [
     { title: 'Units', url: '/organization/units', icon: Ruler, permission: 'company.manage' },
     { title: 'Invoice settings', url: '/organization/invoice-settings', icon: Receipt, permission: 'company.manage' },
     { title: 'Payment modes', url: '/organization/payment-modes', icon: Wallet, permission: 'company.manage' },
+    { title: 'Expense categories', url: '/organization/expense-categories', icon: Tags, permission: 'company.manage' },
 ];
 
 export function AppSidebar() {

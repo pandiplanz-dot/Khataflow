@@ -26,7 +26,7 @@ export default function PaymentModes({ modes }: { modes: Mode[] }) {
             <OrganizationLayout wide>
                 <div className="space-y-6">
                     <div className="flex items-start justify-between gap-4">
-                        <HeadingSmall title="Payment modes" description="How customers pay you. Chosen when you record a payment." />
+                        <HeadingSmall title="Payment modes" description="How money is received or paid: chosen on payments and expenses." />
                         <Button size="sm" className="shrink-0" onClick={() => setEditing('new')}>
                             <Plus className="size-4" /> Add mode
                         </Button>
@@ -52,7 +52,7 @@ export default function PaymentModes({ modes }: { modes: Mode[] }) {
                                 {modes.map((m) => (
                                     <tr key={m.id}>
                                         <td className="px-4 py-3 font-medium">{m.name}</td>
-                                        <td className="text-muted-foreground px-4 py-3">{m.payments_count} payments</td>
+                                        <td className="text-muted-foreground px-4 py-3">{m.payments_count} records</td>
                                         <td className="px-4 py-3">
                                             <div className="flex justify-end gap-1">
                                                 <Button variant="ghost" size="icon" aria-label={`Edit ${m.name}`} onClick={() => setEditing(m)}>

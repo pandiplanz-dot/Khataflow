@@ -66,6 +66,24 @@ export function calculateInvoice(lines: MathLine[], interState: boolean, charges
     };
 }
 
+/** GST inside one expense amount. Mirrors InvoiceCalculator::expense(). */
+export function calculateExpense(amount: string, percent: number, includesTax: boolean, interState: boolean) {
+    const amountPaise = Math.round((Number(amount) || 0) * 100);
+    let taxable = includesTax ? Math.round((amountPaise * 100) / (100 + percent)) : amountPaise;
+    let cgst = 0;
+    let sgst = 0;
+    let igst = 0;
+
+    if (interState) {
+        igst = includesTax ? amountPaise - taxable : Math.round((taxable * percent) / 100);
+    } else {
+        cgst = sgst = Math.round((taxable * percent) / 200);
+        if (includesTax) taxable = amountPaise - cgst - sgst;
+    }
+
+    return { taxable: taxable / 100, cgst: cgst / 100, sgst: sgst / 100, igst: igst / 100, total: (taxable + cgst + sgst + igst) / 100 };
+}
+
 /** "2026-12-11" + 30 days → "2027-01-10", without time-zone surprises. */
 export function addDays(date: string, days: number): string {
     const [y, m, d] = date.split('-').map(Number);
