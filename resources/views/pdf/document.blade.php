@@ -14,14 +14,14 @@
         return ($neg ? '-' : '').$whole.'.'.$dec;
     };
     $pct = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.').'%';
-    $inter = $invoice->is_inter_state;
-    $tax = $invoice->charges_tax;
+    $inter = $doc->is_inter_state;
+    $tax = $doc->charges_tax;
 @endphp
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
-    <title>{{ $invoice->invoice_number }}</title>
+    <title>{{ $number }}</title>
     <style>
         @page { margin: 28px 32px; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 9.5px; color: #1f2937; }
@@ -52,8 +52,9 @@
             </td>
             <td class="right" style="vertical-align: top;">
                 <div class="title">{{ $title }}</div>
-                <div style="margin-top: 4px;"># <strong>{{ $invoice->invoice_number }}</strong></div>
-                @if ($invoice->status === 'void')<div style="margin-top: 6px; color: #b91c1c; font-weight: bold;">VOID</div>@endif
+                <div style="margin-top: 4px;"># <strong>{{ $number }}</strong></div>
+                @foreach ($subtitles as $subtitle)<div class="small muted" style="margin-top: 2px;">{{ $subtitle }}</div>@endforeach
+                @if ($stamp)<div style="margin-top: 6px; color: #b91c1c; font-weight: bold;">{{ $stamp }}</div>@endif
             </td>
         </tr>
     </table>
@@ -62,19 +63,20 @@
         <tr>
             <td style="width: 34%;">
                 <div class="label">Bill to</div>
-                <strong>{{ $invoice->customer_name }}</strong><br>
-                {!! nl2br(e($invoice->billing_address)) !!}
-                @if ($invoice->customer_gstin)<br>GSTIN: {{ $invoice->customer_gstin }}@endif
+                <strong>{{ $doc->customer_name }}</strong><br>
+                {!! nl2br(e($doc->billing_address)) !!}
+                @if ($doc->customer_gstin)<br>GSTIN: {{ $doc->customer_gstin }}@endif
             </td>
             <td style="width: 33%;">
                 <div class="label">Ship to</div>
-                {!! nl2br(e($invoice->shipping_address ?: $invoice->billing_address)) !!}
+                {!! nl2br(e($doc->shipping_address ?: $doc->billing_address)) !!}
             </td>
             <td>
                 <table>
-                    <tr><td style="border: 0; padding: 1px 0;" class="muted">Invoice date</td><td style="border: 0; padding: 1px 0;" class="right">{{ $invoice->invoice_date->format('d M Y') }}</td></tr>
-                    <tr><td style="border: 0; padding: 1px 0;" class="muted">Due date</td><td style="border: 0; padding: 1px 0;" class="right">{{ $invoice->due_date->format('d M Y') }}</td></tr>
-                    <tr><td style="border: 0; padding: 1px 0;" class="muted">Place of supply</td><td style="border: 0; padding: 1px 0;" class="right">{{ $invoice->placeOfSupply ? $invoice->placeOfSupply->name.' ('.$invoice->placeOfSupply->gst_code.')' : 'Outside India' }}</td></tr>
+                    @foreach ($dates as $label => $date)
+                        <tr><td style="border: 0; padding: 1px 0;" class="muted">{{ $label }}</td><td style="border: 0; padding: 1px 0;" class="right">{{ $date->format('d M Y') }}</td></tr>
+                    @endforeach
+                    <tr><td style="border: 0; padding: 1px 0;" class="muted">Place of supply</td><td style="border: 0; padding: 1px 0;" class="right">{{ $doc->placeOfSupply ? $doc->placeOfSupply->name.' ('.$doc->placeOfSupply->gst_code.')' : 'Outside India' }}</td></tr>
                 </table>
             </td>
         </tr>
@@ -102,7 +104,7 @@
             </tr>
         </thead>
         <tbody>
-            @foreach ($invoice->items as $i => $line)
+            @foreach ($doc->items as $i => $line)
                 @php $lineTax = (float) $line->cgst_amount + (float) $line->sgst_amount + (float) $line->igst_amount; @endphp
                 <tr>
                     <td>{{ $i + 1 }}</td>
@@ -134,7 +136,7 @@
                 <div class="label">Total in words</div>
                 <div style="margin-bottom: 10px;"><strong>{{ $amountInWords }}</strong></div>
 
-                @if ($company->bank_account_number || $company->upi_id)
+                @if ($showBank && ($company->bank_account_number || $company->upi_id))
                     <div class="label">Bank details</div>
                     <div style="margin-bottom: 10px;">
                         @if ($company->bank_account_name)Account name: {{ $company->bank_account_name }}<br>@endif
@@ -145,39 +147,41 @@
                     </div>
                 @endif
 
-                @if ($invoice->customer_notes)
+                @if ($doc->customer_notes)
                     <div class="label">Notes</div>
-                    <div style="margin-bottom: 10px;">{!! nl2br(e($invoice->customer_notes)) !!}</div>
+                    <div style="margin-bottom: 10px;">{!! nl2br(e($doc->customer_notes)) !!}</div>
                 @endif
             </td>
             <td style="vertical-align: top;">
                 <table class="totals">
-                    <tr><td>Sub total</td><td class="right">{{ $inr($invoice->subtotal) }}</td></tr>
+                    <tr><td>Sub total</td><td class="right">{{ $inr($doc->subtotal) }}</td></tr>
                     @if ($tax)
                         @if ($inter)
-                            <tr><td>IGST</td><td class="right">{{ $inr($invoice->igst_total) }}</td></tr>
+                            <tr><td>IGST</td><td class="right">{{ $inr($doc->igst_total) }}</td></tr>
                         @else
-                            <tr><td>CGST</td><td class="right">{{ $inr($invoice->cgst_total) }}</td></tr>
-                            <tr><td>SGST</td><td class="right">{{ $inr($invoice->sgst_total) }}</td></tr>
+                            <tr><td>CGST</td><td class="right">{{ $inr($doc->cgst_total) }}</td></tr>
+                            <tr><td>SGST</td><td class="right">{{ $inr($doc->sgst_total) }}</td></tr>
                         @endif
                     @endif
-                    @if ((float) $invoice->round_off)
-                        <tr><td>Round off</td><td class="right">{{ $inr($invoice->round_off) }}</td></tr>
+                    @if ((float) $doc->round_off)
+                        <tr><td>Round off</td><td class="right">{{ $inr($doc->round_off) }}</td></tr>
                     @endif
-                    <tr class="grand"><td>Total</td><td class="right">₹ {{ $inr($invoice->total) }}</td></tr>
-                    @if ((float) $invoice->amount_paid)
-                        <tr><td>Payments received</td><td class="right">(-) {{ $inr($invoice->amount_paid) }}</td></tr>
-                        <tr class="grand"><td>Balance due</td><td class="right">₹ {{ $inr($invoice->balance_due) }}</td></tr>
+                    <tr class="grand"><td>Total</td><td class="right">₹ {{ $inr($doc->total) }}</td></tr>
+                    @foreach ($deductions as $label => $amount)
+                        <tr><td>{{ $label }}</td><td class="right">(-) {{ $inr($amount) }}</td></tr>
+                    @endforeach
+                    @if ($deductions)
+                        <tr class="grand"><td>Balance due</td><td class="right">₹ {{ $inr($doc->balance_due) }}</td></tr>
                     @endif
                 </table>
             </td>
         </tr>
     </table>
 
-    @if ($invoice->terms)
+    @if ($doc->terms)
         <div style="margin-top: 14px;">
             <div class="label">Terms &amp; conditions</div>
-            <div class="small">{!! nl2br(e($invoice->terms)) !!}</div>
+            <div class="small">{!! nl2br(e($doc->terms)) !!}</div>
         </div>
     @endif
 
@@ -185,7 +189,7 @@
         <tr>
             <td class="muted small" style="vertical-align: bottom;">
                 @if (! $tax)Composition/unregistered supplier: not eligible to collect tax on supplies.@endif
-                @if ($tax && in_array($invoice->customer_gst_treatment, ['registered', 'sez', 'composition'])) Tax is not payable on reverse charge basis. @endif
+                @if ($tax && in_array($doc->customer_gst_treatment, ['registered', 'sez', 'composition'])) Tax is not payable on reverse charge basis. @endif
             </td>
             <td class="right" style="width: 40%;">
                 For {{ $company->legal_name ?: $company->name }}<br><br><br><br>

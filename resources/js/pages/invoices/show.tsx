@@ -1,3 +1,4 @@
+import { DocumentPreview, type PreviewCompany, type PreviewDocument } from '@/components/document-preview';
 import InputError from '@/components/input-error';
 import { InvoiceStatusBadge } from '@/components/invoice-status-badge';
 import { Button } from '@/components/ui/button';
@@ -9,54 +10,23 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/hooks/use-can';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate } from '@/lib/invoice-math';
-import { formatMoney, formatPercent } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Download, EllipsisVertical, FileText, IndianRupee, Mail, Pencil, Send } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
-interface Line {
-    id: number;
-    name: string;
-    description: string | null;
-    hsn_sac: string | null;
-    unit: string | null;
-    quantity: string;
-    rate: string;
-    discount_percent: string;
-    tax_preference: string;
-    tax_rate: string;
-    taxable_amount: string;
-    cgst_amount: string;
-    sgst_amount: string;
-    igst_amount: string;
-}
-
-interface Invoice {
+interface Invoice extends PreviewDocument {
     id: number;
     invoice_number: string;
     invoice_date: string;
     due_date: string;
     status: string;
     display_status: string;
-    is_inter_state: boolean;
-    charges_tax: boolean;
-    customer_name: string;
-    customer_gstin: string | null;
-    billing_address: string | null;
-    shipping_address: string | null;
-    place_of_supply: { name: string; gst_code: string } | null;
-    subtotal: string;
-    cgst_total: string;
-    sgst_total: string;
-    igst_total: string;
-    round_off: string;
-    total: string;
     amount_paid: string;
+    credits_applied: string;
+    estimate: { id: number; estimate_number: string } | null;
     balance_due: string;
-    customer_notes: string | null;
-    terms: string | null;
     sent_at: string | null;
-    items: Line[];
 }
 
 interface PaymentRow {
@@ -70,8 +40,9 @@ interface PaymentRow {
 
 interface Props {
     invoice: Invoice;
-    company: { name: string; gstin: string | null; address: string[]; logo_url: string | null };
+    company: PreviewCompany;
     payments: PaymentRow[];
+    creditNotes: { id: number; credit_note_number: string; credit_note_date: string; reason: string; total: string }[];
     amountInWords: string;
     canEdit: boolean;
     email: { to: string; subject: string; message: string };
@@ -79,13 +50,12 @@ interface Props {
 
 type Confirm = 'void' | 'delete' | null;
 
-export default function InvoiceShow({ invoice, company, payments, amountInWords, canEdit, email }: Props) {
+export default function InvoiceShow({ invoice, company, payments, creditNotes, amountInWords, canEdit, email }: Props) {
     const can = useCan();
     const [sending, setSending] = useState(false);
     const [confirm, setConfirm] = useState<Confirm>(null);
     const unpaid = ['sent', 'partially_paid'].includes(invoice.status);
-    const inter = invoice.is_inter_state;
-    const tax = invoice.charges_tax;
+    const settled = payments.length > 0 || creditNotes.length > 0;
 
     const runConfirm = () => {
         if (confirm === 'void') router.post(route('invoices.void', invoice.id), {}, { preserveScroll: true, onFinish: () => setConfirm(null) });
@@ -155,7 +125,8 @@ export default function InvoiceShow({ invoice, company, payments, amountInWords,
                                 </Link>
                             </Button>
                         )}
-                        {((invoice.status !== 'void' && payments.length === 0 && can('invoices.edit')) ||
+                        {((invoice.status !== 'void' && invoice.status !== 'draft' && !settled && can('invoices.edit')) ||
+                            (unpaid && can('credit_notes.create')) ||
                             (invoice.status === 'draft' && can('invoices.delete'))) && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
@@ -164,7 +135,12 @@ export default function InvoiceShow({ invoice, company, payments, amountInWords,
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    {invoice.status !== 'void' && invoice.status !== 'draft' && payments.length === 0 && can('invoices.edit') && (
+                                    {unpaid && can('credit_notes.create') && (
+                                        <DropdownMenuItem asChild>
+                                            <Link href={route('credit-notes.create', { invoice: invoice.id })}>Create credit note</Link>
+                                        </DropdownMenuItem>
+                                    )}
+                                    {invoice.status !== 'void' && invoice.status !== 'draft' && !settled && can('invoices.edit') && (
                                         <DropdownMenuItem onSelect={() => setConfirm('void')}>Void invoice</DropdownMenuItem>
                                     )}
                                     {invoice.status === 'draft' && can('invoices.delete') && (
@@ -178,152 +154,59 @@ export default function InvoiceShow({ invoice, company, payments, amountInWords,
                     </div>
                 </div>
 
-                {/* On-screen copy of the printed invoice. */}
-                <div className="max-w-5xl overflow-x-auto rounded-lg border bg-white p-6 text-[13px] text-neutral-800 shadow-xs sm:p-8 dark:bg-neutral-950 dark:text-neutral-200">
-                    <div className="flex flex-col justify-between gap-6 sm:flex-row">
-                        <div>
-                            {company.logo_url && <img src={company.logo_url} alt="" className="mb-2 max-h-14 max-w-40 object-contain" />}
-                            <div className="text-base font-semibold">{company.name}</div>
-                            {company.address.map((l) => (
-                                <div key={l} className="text-neutral-500">
-                                    {l}
-                                </div>
-                            ))}
-                            {company.gstin && <div className="mt-1">GSTIN {company.gstin}</div>}
-                        </div>
-                        <div className="sm:text-right">
-                            <div className="text-xl font-bold tracking-wide">{tax ? 'TAX INVOICE' : 'BILL OF SUPPLY'}</div>
-                            <div className="mt-1"># {invoice.invoice_number}</div>
-                            <div className="mt-3 grid grid-cols-[auto_auto] justify-start gap-x-4 gap-y-0.5 text-left sm:justify-end">
-                                <span className="text-neutral-500">Invoice date</span>
-                                <span>{formatDate(invoice.invoice_date)}</span>
-                                <span className="text-neutral-500">Due date</span>
-                                <span>{formatDate(invoice.due_date)}</span>
-                                <span className="text-neutral-500">Place of supply</span>
-                                <span>
-                                    {invoice.place_of_supply
-                                        ? `${invoice.place_of_supply.name} (${invoice.place_of_supply.gst_code})`
-                                        : 'Outside India'}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
+                <DocumentPreview
+                    doc={invoice}
+                    company={company}
+                    title={invoice.charges_tax ? 'TAX INVOICE' : 'BILL OF SUPPLY'}
+                    number={invoice.invoice_number}
+                    subtitles={invoice.estimate ? [`From estimate ${invoice.estimate.estimate_number}`] : []}
+                    dates={[
+                        ['Invoice date', invoice.invoice_date],
+                        ['Due date', invoice.due_date],
+                    ]}
+                    amountInWords={amountInWords}
+                    deductions={[
+                        ...(Number(invoice.amount_paid) > 0 ? ([['Payments received', invoice.amount_paid]] as [string, string][]) : []),
+                        ...(Number(invoice.credits_applied) > 0 ? ([['Credit notes', invoice.credits_applied]] as [string, string][]) : []),
+                    ]}
+                    balanceDue={invoice.balance_due}
+                />
 
-                    <div className="mt-6 grid gap-6 sm:grid-cols-2">
-                        <div>
-                            <div className="text-[11px] font-medium tracking-wide text-neutral-500 uppercase">Bill to</div>
-                            <div className="font-semibold">{invoice.customer_name}</div>
-                            <div className="whitespace-pre-line text-neutral-600 dark:text-neutral-400">{invoice.billing_address}</div>
-                            {invoice.customer_gstin && <div className="mt-1">GSTIN {invoice.customer_gstin}</div>}
-                        </div>
-                        <div>
-                            <div className="text-[11px] font-medium tracking-wide text-neutral-500 uppercase">Ship to</div>
-                            <div className="whitespace-pre-line text-neutral-600 dark:text-neutral-400">
-                                {invoice.shipping_address || invoice.billing_address}
-                            </div>
-                        </div>
-                    </div>
-
-                    <table className="mt-6 w-full min-w-[640px] border-collapse">
-                        <thead>
-                            <tr className="border-y bg-neutral-50 text-left text-[11px] tracking-wide text-neutral-500 uppercase dark:bg-neutral-900">
-                                <th className="px-2 py-2 font-medium">#</th>
-                                <th className="px-2 py-2 font-medium">Item</th>
-                                <th className="px-2 py-2 font-medium">HSN/SAC</th>
-                                <th className="px-2 py-2 text-right font-medium">Qty</th>
-                                <th className="px-2 py-2 text-right font-medium">Rate</th>
-                                <th className="px-2 py-2 text-right font-medium">Taxable</th>
-                                {tax && <th className="px-2 py-2 text-right font-medium">{inter ? 'IGST' : 'CGST + SGST'}</th>}
-                                <th className="px-2 py-2 text-right font-medium">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {invoice.items.map((l, i) => {
-                                const lineTax = Number(l.cgst_amount) + Number(l.sgst_amount) + Number(l.igst_amount);
-                                return (
-                                    <tr key={l.id} className="border-b align-top">
-                                        <td className="px-2 py-2 text-neutral-500">{i + 1}</td>
-                                        <td className="px-2 py-2">
-                                            <div className="font-medium">{l.name}</div>
-                                            {l.description && <div className="text-xs whitespace-pre-line text-neutral-500">{l.description}</div>}
-                                            {Number(l.discount_percent) > 0 && (
-                                                <div className="text-xs text-neutral-500">Discount {formatPercent(l.discount_percent)}</div>
-                                            )}
-                                        </td>
-                                        <td className="px-2 py-2 font-mono text-xs">{l.hsn_sac ?? '—'}</td>
-                                        <td className="px-2 py-2 text-right tabular-nums">
-                                            {Number(l.quantity)} {l.unit && <span className="text-xs text-neutral-500">{l.unit}</span>}
-                                        </td>
-                                        <td className="px-2 py-2 text-right tabular-nums">{formatMoney(l.rate)}</td>
-                                        <td className="px-2 py-2 text-right tabular-nums">{formatMoney(l.taxable_amount)}</td>
-                                        {tax && (
-                                            <td className="px-2 py-2 text-right tabular-nums">
-                                                {l.tax_preference === 'taxable' ? (
-                                                    <>
-                                                        {formatMoney(lineTax)}
-                                                        <div className="text-xs text-neutral-500">{formatPercent(l.tax_rate)}</div>
-                                                    </>
+                {creditNotes.length > 0 && (
+                    <div className="max-w-5xl space-y-3">
+                        <h2 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">Credit notes</h2>
+                        <div className="overflow-x-auto rounded-lg border">
+                            <table className="w-full text-sm whitespace-nowrap">
+                                <thead className="bg-muted/50 text-muted-foreground text-left text-xs uppercase">
+                                    <tr>
+                                        <th className="px-4 py-2 font-medium">Date</th>
+                                        <th className="px-4 py-2 font-medium">Credit note #</th>
+                                        <th className="px-4 py-2 font-medium">Reason</th>
+                                        <th className="px-4 py-2 text-right font-medium">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {creditNotes.map((n) => (
+                                        <tr key={n.id}>
+                                            <td className="px-4 py-2">{formatDate(n.credit_note_date)}</td>
+                                            <td className="px-4 py-2">
+                                                {can('credit_notes.view') ? (
+                                                    <Link href={route('credit-notes.show', n.id)} className="font-medium hover:underline">
+                                                        {n.credit_note_number}
+                                                    </Link>
                                                 ) : (
-                                                    <span className="text-xs text-neutral-500">{l.tax_preference.replace('_', ' ')}</span>
+                                                    n.credit_note_number
                                                 )}
                                             </td>
-                                        )}
-                                        <td className="px-2 py-2 text-right font-medium tabular-nums">
-                                            {formatMoney(Number(l.taxable_amount) + lineTax)}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-
-                    <div className="mt-4 flex flex-col justify-between gap-6 sm:flex-row">
-                        <div className="max-w-md space-y-3">
-                            <div>
-                                <div className="text-[11px] font-medium tracking-wide text-neutral-500 uppercase">Total in words</div>
-                                <div className="font-medium">{amountInWords}</div>
-                            </div>
-                            {invoice.customer_notes && (
-                                <div>
-                                    <div className="text-[11px] font-medium tracking-wide text-neutral-500 uppercase">Notes</div>
-                                    <div className="whitespace-pre-line">{invoice.customer_notes}</div>
-                                </div>
-                            )}
-                            {invoice.terms && (
-                                <div>
-                                    <div className="text-[11px] font-medium tracking-wide text-neutral-500 uppercase">Terms & conditions</div>
-                                    <div className="text-xs whitespace-pre-line text-neutral-600 dark:text-neutral-400">{invoice.terms}</div>
-                                </div>
-                            )}
-                        </div>
-                        <div className="w-full space-y-1 sm:w-72">
-                            <Row label="Sub total" value={invoice.subtotal} />
-                            {tax &&
-                                (inter ? (
-                                    <Row label="IGST" value={invoice.igst_total} />
-                                ) : (
-                                    <>
-                                        <Row label="CGST" value={invoice.cgst_total} />
-                                        <Row label="SGST" value={invoice.sgst_total} />
-                                    </>
-                                ))}
-                            {Number(invoice.round_off) !== 0 && <Row label="Round off" value={invoice.round_off} />}
-                            <div className="flex justify-between border-t pt-2 text-base font-semibold">
-                                <span>Total</span>
-                                <span className="tabular-nums">{formatMoney(invoice.total)}</span>
-                            </div>
-                            {Number(invoice.amount_paid) > 0 && (
-                                <>
-                                    <Row label="Payments received" value={`-${invoice.amount_paid}`} />
-                                    <div className="flex justify-between border-t pt-2 font-semibold">
-                                        <span>Balance due</span>
-                                        <span className="tabular-nums">{formatMoney(invoice.balance_due)}</span>
-                                    </div>
-                                </>
-                            )}
+                                            <td className="px-4 py-2">{n.reason}</td>
+                                            <td className="px-4 py-2 text-right tabular-nums">{formatMoney(n.total)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
-                </div>
+                )}
 
                 {payments.length > 0 && (
                     <div className="max-w-5xl space-y-3">
@@ -377,15 +260,6 @@ export default function InvoiceShow({ invoice, company, payments, amountInWords,
                 </DialogContent>
             </Dialog>
         </AppLayout>
-    );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex justify-between">
-            <span className="text-neutral-500">{label}</span>
-            <span className="tabular-nums">{formatMoney(value)}</span>
-        </div>
     );
 }
 

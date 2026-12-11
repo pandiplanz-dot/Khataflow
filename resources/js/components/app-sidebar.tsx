@@ -7,6 +7,8 @@ import {
     Banknote,
     Building2,
     CalendarClock,
+    ClipboardList,
+    FileMinus,
     FileText,
     IndianRupee,
     LayoutGrid,
@@ -31,8 +33,10 @@ const mainNavItems: NavItem[] = [
 
 const salesNavItems: NavItem[] = [
     { title: 'Customers', url: '/customers', icon: UserRound, permission: 'customers.view' },
+    { title: 'Estimates', url: '/estimates', icon: ClipboardList, permission: 'estimates.view' },
     { title: 'Invoices', url: '/invoices', icon: FileText, permission: 'invoices.view' },
     { title: 'Payments received', url: '/payments', icon: IndianRupee, permission: 'payments.view' },
+    { title: 'Credit notes', url: '/credit-notes', icon: FileMinus, permission: 'credit_notes.view' },
 ];
 
 const purchasesNavItems: NavItem[] = [

@@ -3,15 +3,11 @@
 namespace App\Http\Controllers\Sales;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Organization\CompanySetupController;
+use App\Http\Controllers\Sales\Concerns\SalesFormOptions;
 use App\Http\Requests\InvoiceRequest;
 use App\Mail\InvoiceMail;
-use App\Models\Contact;
 use App\Models\Invoice;
-use App\Models\Item;
-use App\Models\PaymentTerm;
-use App\Models\TaxRate;
-use App\Services\InvoicePdf;
+use App\Services\DocumentPdf;
 use App\Services\InvoiceService;
 use App\Services\NumberSeries;
 use App\Support\AmountInWords;
@@ -30,6 +26,8 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  */
 class InvoiceController extends Controller implements HasMiddleware
 {
+    use SalesFormOptions;
+
     public function __construct(private InvoiceService $invoices) {}
 
     public static function middleware(): array
@@ -100,7 +98,7 @@ class InvoiceController extends Controller implements HasMiddleware
 
     public function show(Request $request, Invoice $invoice): Response
     {
-        $invoice->load(['items', 'placeOfSupply:id,name,gst_code', 'contact:id,email,display_name', 'allocations.payment.mode']);
+        $invoice->load(['items', 'placeOfSupply:id,name,gst_code', 'contact:id,email,display_name', 'allocations.payment.mode', 'creditNotes', 'estimate:id,invoice_id,estimate_number']);
         $company = $request->user()->currentCompany->load('state');
 
         return Inertia::render('invoices/show', [
@@ -118,6 +116,13 @@ class InvoiceController extends Controller implements HasMiddleware
                 'mode' => $a->payment->mode?->name,
                 'reference' => $a->payment->reference,
                 'amount' => $a->amount,
+            ]),
+            'creditNotes' => $invoice->creditNotes->map(fn ($n) => [
+                'id' => $n->id,
+                'credit_note_number' => $n->credit_note_number,
+                'credit_note_date' => $n->credit_note_date->format('Y-m-d'),
+                'reason' => config('khataflow.credit_note_reasons')[$n->reason] ?? $n->reason,
+                'total' => $n->total,
             ]),
             'amountInWords' => AmountInWords::rupees($invoice->total),
             'canEdit' => $invoice->isEditable(),
@@ -171,8 +176,8 @@ class InvoiceController extends Controller implements HasMiddleware
 
     public function void(Invoice $invoice): RedirectResponse
     {
-        if ($invoice->allocations()->exists()) {
-            return back()->with('error', 'This invoice has payments. Delete those payments before voiding it.');
+        if ($invoice->allocations()->exists() || $invoice->creditNotes()->exists()) {
+            return back()->with('error', 'This invoice has payments or credit notes. Delete those before voiding it.');
         }
 
         $invoice->update(['status' => Invoice::VOID, 'voided_at' => now(), 'balance_due' => 0]);
@@ -180,13 +185,12 @@ class InvoiceController extends Controller implements HasMiddleware
         return back()->with('success', "Invoice {$invoice->invoice_number} voided.");
     }
 
-    public function pdf(Request $request, Invoice $invoice, InvoicePdf $pdf): HttpResponse
+    public function pdf(Request $request, Invoice $invoice, DocumentPdf $pdf): HttpResponse
     {
-        $document = $pdf->make($invoice);
+        $document = $pdf->invoice($invoice);
+        $filename = DocumentPdf::filename($invoice->invoice_number);
 
-        return $request->boolean('download')
-            ? $document->download($pdf->filename($invoice))
-            : $document->stream($pdf->filename($invoice));
+        return $request->boolean('download') ? $document->download($filename) : $document->stream($filename);
     }
 
     public function send(Request $request, Invoice $invoice): RedirectResponse
@@ -216,47 +220,7 @@ class InvoiceController extends Controller implements HasMiddleware
 
     private function form(?Invoice $invoice, array $extra): Response
     {
-        $company = auth()->user()->currentCompany;
-
-        // Inactive customers stay selectable when editing an invoice that already uses them.
-        $customers = Contact::ofType(Contact::CUSTOMER)
-            ->where(fn ($q) => $q->where('is_active', true)->when($invoice, fn ($q) => $q->orWhere('id', $invoice->contact_id)))
-            ->orderBy('display_name')
-            ->get(['id', 'display_name', 'company_name', 'gstin', 'gst_treatment', 'place_of_supply_id', 'payment_term_id', 'email']);
-
-        $items = Item::with('unit:id,name')
-            ->where('is_active', true)
-            ->where('is_sellable', true)
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Item $i) => [
-                'id' => $i->id,
-                'name' => $i->name,
-                'description' => $i->sales_description,
-                'hsn_sac' => $i->hsn_sac,
-                'unit' => $i->unit?->name,
-                'rate' => $i->selling_price,
-                'tax_preference' => $i->tax_preference,
-                'tax_rate_id' => $i->tax_rate_id,
-            ]);
-
-        return Inertia::render('invoices/form', $extra + [
-            'invoice' => $invoice,
-            'customers' => $customers,
-            'items' => $items,
-            'taxRates' => TaxRate::orderBy('rate')->get(['id', 'name', 'rate']),
-            'defaultTaxRateId' => TaxRate::where('is_default', true)->value('id'),
-            'paymentTerms' => PaymentTerm::orderBy('days')->get(['id', 'name', 'days']),
-            'states' => CompanySetupController::stateOptions(),
-            'taxPreferences' => config('khataflow.tax_preferences'),
-            'settings' => [
-                'state_id' => $company->state_id,
-                'charges_tax' => $company->chargesTax(),
-                'round_off' => (bool) $company->round_off_total,
-                'terms' => $company->invoice_terms,
-                'notes' => $company->invoice_notes,
-            ],
-        ]);
+        return Inertia::render('invoices/form', $extra + ['invoice' => $invoice] + $this->salesFormOptions($invoice?->contact_id));
     }
 
     private function emailBody(Invoice $invoice, string $companyName): string

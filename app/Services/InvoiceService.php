@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class InvoiceService
 {
-    public function __construct(private InvoiceCalculator $calculator, private NumberSeries $numbers, private DocumentLines $documentLines) {}
+    public function __construct(private SalesDocumentWriter $writer, private NumberSeries $numbers) {}
 
     /**
      * @param  array  $data  validated invoice fields (InvoiceRequest::invoiceData)
@@ -21,12 +21,7 @@ class InvoiceService
     {
         return DB::transaction(function () use ($company, $user, $data, $lines, $autoNumber) {
             if ($autoNumber || blank($data['invoice_number'] ?? null)) {
-                $data['invoice_number'] = $this->numbers->next(
-                    $company,
-                    'invoice',
-                    Carbon::parse($data['invoice_date']),
-                    fn (string $n) => Invoice::where('invoice_number', $n)->exists(),
-                );
+                $data['invoice_number'] = $this->nextNumber($company, $data['invoice_date']);
             }
 
             $invoice = new Invoice(['status' => Invoice::DRAFT, 'created_by' => $user->id]);
@@ -40,55 +35,20 @@ class InvoiceService
         return DB::transaction(fn () => $this->fillAndSave($invoice, $company, $data, $lines));
     }
 
-    private function fillAndSave(Invoice $invoice, Company $company, array $data, array $lines): Invoice
+    public function nextNumber(Company $company, string $date): string
     {
-        $contact = Contact::findOrFail($data['contact_id']);
-        $interState = $this->isInterState($contact, $company, $data['place_of_supply_id'] ?? null);
-        $chargesTax = $company->chargesTax();
-
-        $result = $this->calculator->calculate(
-            $this->documentLines->prepare($lines),
-            $interState,
-            $chargesTax,
-            (bool) $company->round_off_total,
-        );
-
-        $invoice->fill($data + [
-            'is_inter_state' => $interState,
-            'charges_tax' => $chargesTax,
-            'customer_name' => $contact->company_name ?: $contact->display_name,
-            'customer_gstin' => $contact->gstin,
-            'customer_gst_treatment' => $contact->gst_treatment,
-            'billing_address' => $contact->addressText('billing'),
-            'shipping_address' => $contact->addressText('shipping'),
-            'subtotal' => $result['subtotal'],
-            'cgst_total' => $result['cgst_total'],
-            'sgst_total' => $result['sgst_total'],
-            'igst_total' => $result['igst_total'],
-            'round_off' => $result['round_off'],
-            'total' => $result['total'],
-            'balance_due' => $result['total'],
-        ]);
-        $invoice->save();
-
-        $invoice->items()->delete();
-        foreach ($result['lines'] as $position => $line) {
-            $invoice->items()->create(['position' => $position + 1] + $line);
-        }
-
-        return $invoice;
+        return $this->numbers->next($company, 'invoice', Carbon::parse($date),
+            fn (string $n) => Invoice::where('invoice_number', $n)->exists());
     }
 
-    /**
-     * Overseas and SEZ customers are always inter-state; otherwise compare the place of supply
-     * with the company's own state.
-     */
-    public function isInterState(Contact $contact, Company $company, ?int $placeOfSupplyId): bool
+    private function fillAndSave(Invoice $invoice, Company $company, array $data, array $lines): Invoice
     {
-        if (in_array($contact->gst_treatment, ['overseas', 'sez'], true)) {
-            return true;
-        }
+        $result = $this->writer->fill($invoice, $company, Contact::findOrFail($data['contact_id']), $data, $lines);
+        // Only invoices without payments or credits are saved here, so nothing is settled yet.
+        $invoice->balance_due = $result['total'];
+        $invoice->save();
+        $this->writer->replaceLines($invoice, $result);
 
-        return $placeOfSupplyId !== null && $placeOfSupplyId !== $company->state_id;
+        return $invoice;
     }
 }

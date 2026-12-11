@@ -3,7 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Invoice;
-use App\Services\InvoicePdf;
+use App\Services\DocumentPdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Attachment;
 use Illuminate\Mail\Mailable;
@@ -35,10 +35,9 @@ class InvoiceMail extends Mailable
 
     public function attachments(): array
     {
-        $pdf = app(InvoicePdf::class);
-
         return [
-            Attachment::fromData(fn () => $pdf->make($this->invoice)->output(), $pdf->filename($this->invoice))->withMime('application/pdf'),
+            Attachment::fromData(fn () => app(DocumentPdf::class)->invoice($this->invoice)->output(), DocumentPdf::filename($this->invoice->invoice_number))
+                ->withMime('application/pdf'),
         ];
     }
 }

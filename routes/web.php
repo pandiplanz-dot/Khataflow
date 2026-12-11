@@ -17,6 +17,8 @@ use App\Http\Controllers\Organization\UserController;
 use App\Http\Controllers\Purchases\BillController;
 use App\Http\Controllers\Purchases\ExpenseController;
 use App\Http\Controllers\Purchases\VendorPaymentController;
+use App\Http\Controllers\Sales\CreditNoteController;
+use App\Http\Controllers\Sales\EstimateController;
 use App\Http\Controllers\Sales\InvoiceController;
 use App\Http\Controllers\Sales\PaymentController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +46,11 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('items', ItemController::class)->except('show');
         Route::patch('items/{item}/status', [ItemController::class, 'updateStatus'])->name('items.status');
 
+        Route::resource('estimates', EstimateController::class);
+        Route::get('estimates/{estimate}/pdf', [EstimateController::class, 'pdf'])->name('estimates.pdf');
+        Route::post('estimates/{estimate}/status', [EstimateController::class, 'markStatus'])->name('estimates.status');
+        Route::post('estimates/{estimate}/convert', [EstimateController::class, 'convert'])->name('estimates.convert');
+
         Route::resource('invoices', InvoiceController::class);
         Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
         Route::post('invoices/{invoice}/mark-sent', [InvoiceController::class, 'markSent'])->name('invoices.mark-sent');
@@ -51,6 +58,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('invoices/{invoice}/send', [InvoiceController::class, 'send'])->name('invoices.send');
 
         Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store', 'destroy']);
+        Route::resource('credit-notes', CreditNoteController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
+        Route::get('credit-notes/{credit_note}/pdf', [CreditNoteController::class, 'pdf'])->name('credit-notes.pdf');
 
         // Purchases. Bills and expenses take file uploads, so updates arrive as POST with _method=PUT.
         Route::resource('bills', BillController::class);
