@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureHasCompany;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\PortalHeaders;
 use App\Http\Middleware\SetCompanyContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->alias([
+            'portal.headers' => PortalHeaders::class,
             'company' => EnsureHasCompany::class,
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,

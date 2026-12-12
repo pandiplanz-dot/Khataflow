@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\Contact;
 use App\Models\Invoice;
 use App\Services\DocumentPdf;
 use Illuminate\Bus\Queueable;
@@ -30,7 +31,12 @@ class InvoiceMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'mail.invoice', with: ['body' => $this->body, 'company' => $this->invoice->company]);
+        return new Content(view: 'mail.invoice', with: [
+            'body' => $this->body,
+            'company' => $this->invoice->company,
+            // Customers with the portal turned on get a link to all their invoices.
+            'portalUrl' => Contact::withoutGlobalScope('company')->find($this->invoice->contact_id)?->portalUrl(),
+        ]);
     }
 
     public function attachments(): array

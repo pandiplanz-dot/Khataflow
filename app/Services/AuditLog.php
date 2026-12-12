@@ -15,6 +15,9 @@ class AuditLog
     /** Turned off while the ledger is rebuilt or demo data is seeded. */
     private bool $paused = false;
 
+    /** Who to name when no user is signed in, e.g. a customer using the portal. */
+    private ?string $actor = null;
+
     public function record(Model $model, string $event, array $extra = []): bool
     {
         if ($this->paused) {
@@ -54,8 +57,8 @@ class AuditLog
         $user = auth()->user();
         ActivityLog::withoutGlobalScope('company')->create([
             'company_id' => $companyId,
-            'user_id' => $user?->id,
-            'user_name' => $user?->name,
+            'user_id' => $this->actor ? null : $user?->id,
+            'user_name' => $this->actor ?? $user?->name,
             'subject_type' => $type,
             'subject_id' => $id,
             'subject_label' => Str::limit($label, 185),
@@ -69,6 +72,17 @@ class AuditLog
     public function action(Model $model, string $event, array $details = []): void
     {
         $this->record($model, $event, array_map(fn ($v) => [null, $v], $details));
+    }
+
+    public function actingAs(string $name, callable $callback): mixed
+    {
+        $was = $this->actor;
+        $this->actor = $name;
+        try {
+            return $callback();
+        } finally {
+            $this->actor = $was;
+        }
     }
 
     public function withoutLogging(callable $callback): mixed

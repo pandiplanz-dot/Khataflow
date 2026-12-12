@@ -5,6 +5,7 @@ use App\Http\Controllers\Accounting\BankingController;
 use App\Http\Controllers\Accounting\JournalController;
 use App\Http\Controllers\Accounting\ReportController;
 use App\Http\Controllers\Contacts\CustomerController;
+use App\Http\Controllers\Contacts\CustomerPortalController;
 use App\Http\Controllers\Contacts\VendorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Organization\RoleController;
 use App\Http\Controllers\Organization\TaxRateController;
 use App\Http\Controllers\Organization\UnitController;
 use App\Http\Controllers\Organization\UserController;
+use App\Http\Controllers\PortalController;
 use App\Http\Controllers\Purchases\BillController;
 use App\Http\Controllers\Purchases\ExpenseController;
 use App\Http\Controllers\Purchases\VendorPaymentController;
@@ -35,6 +37,15 @@ Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
+// Customer portal: opened with a private link, no login. Rate-limited because the link is the only credential.
+Route::middleware(['throttle:60,1', 'portal.headers'])->prefix('portal/{token}')->name('portal.')->controller(PortalController::class)->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::get('invoices/{invoice}/pdf', 'invoicePdf')->whereNumber('invoice')->name('invoices.pdf');
+    Route::get('estimates/{estimate}/pdf', 'estimatePdf')->whereNumber('estimate')->name('estimates.pdf');
+    Route::get('credit-notes/{creditNote}/pdf', 'creditNotePdf')->whereNumber('creditNote')->name('credit-notes.pdf');
+    Route::post('estimates/{estimate}/respond', 'respond')->whereNumber('estimate')->name('estimates.respond');
+});
+
 Route::middleware(['auth'])->group(function () {
     // Creating a company (onboarding, or adding another one) and switching between companies.
     Route::get('company/setup', [CompanySetupController::class, 'create'])->name('company.setup');
@@ -49,6 +60,8 @@ Route::middleware(['auth'])->group(function () {
             Route::resource($name, $controller)->except('show')->parameters([$name => 'contact']);
             Route::patch("{$name}/{contact}/status", [$controller, 'updateStatus'])->name("{$name}.status");
         }
+        Route::post('customers/{contact}/portal', [CustomerPortalController::class, 'store'])->name('customers.portal.store');
+        Route::delete('customers/{contact}/portal', [CustomerPortalController::class, 'destroy'])->name('customers.portal.destroy');
 
         Route::resource('items', ItemController::class)->except('show');
         Route::patch('items/{item}/status', [ItemController::class, 'updateStatus'])->name('items.status');

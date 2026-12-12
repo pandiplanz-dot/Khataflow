@@ -1,5 +1,6 @@
 import { FormField, FormSection } from '@/components/form-field';
 import { NativeSelect } from '@/components/native-select';
+import { type PortalInfo, PortalCard } from '@/components/portal-card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -50,6 +51,7 @@ interface Props {
     paymentTerms: PaymentTerm[];
     defaultPaymentTermId: number | null;
     gstTreatments: Record<string, GstTreatment>;
+    portal: PortalInfo | null;
 }
 
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
@@ -88,7 +90,7 @@ function defaults(contact: ContactRecord | null, defaultPaymentTermId: number | 
     };
 }
 
-export default function ContactForm({ type, contact, states, paymentTerms, defaultPaymentTermId, gstTreatments }: Props) {
+export default function ContactForm({ type, contact, states, paymentTerms, defaultPaymentTermId, gstTreatments, portal }: Props) {
     const { auth } = usePage<SharedData>().props;
     const isEdit = contact !== null;
     const plural = `${type}s`;
@@ -138,10 +140,16 @@ export default function ContactForm({ type, contact, states, paymentTerms, defau
         >
             <Head title={pageTitle} />
 
+            {isEdit && portal && (
+                <div className="px-4 pt-6">
+                    <PortalCard contactId={contact.id} portal={portal} />
+                </div>
+            )}
+
             <form onSubmit={submit} className="max-w-4xl space-y-8 px-4 py-6">
                 <div>
                     <h2 className="text-xl font-semibold tracking-tight">{pageTitle}</h2>
-                    <p className="text-sm text-muted-foreground">Fields marked * are required.</p>
+                    <p className="text-muted-foreground text-sm">Fields marked * are required.</p>
                 </div>
 
                 <FormSection title="Basic details">
@@ -233,8 +241,8 @@ export default function ContactForm({ type, contact, states, paymentTerms, defau
                         </FormField>
                     </div>
                     {taxHint && (
-                        <p className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm">
-                            <Info className="size-4 shrink-0 text-muted-foreground" /> {taxHint}
+                        <p className="bg-muted flex items-center gap-2 rounded-md px-3 py-2 text-sm">
+                            <Info className="text-muted-foreground size-4 shrink-0" /> {taxHint}
                         </p>
                     )}
                 </FormSection>
@@ -251,7 +259,14 @@ export default function ContactForm({ type, contact, states, paymentTerms, defau
                                 Shipping address same as billing
                             </label>
                             {!data.shipping_same_as_billing && (
-                                <AddressFields prefix="shipping" title="Shipping address" data={data} setData={setData} errors={errors} states={states} />
+                                <AddressFields
+                                    prefix="shipping"
+                                    title="Shipping address"
+                                    data={data}
+                                    setData={setData}
+                                    errors={errors}
+                                    states={states}
+                                />
                             )}
                         </div>
                     </div>
@@ -260,7 +275,11 @@ export default function ContactForm({ type, contact, states, paymentTerms, defau
                 <FormSection title="Other details">
                     <div className="grid gap-4 sm:grid-cols-2">
                         <FormField label="Payment terms" error={errors.payment_term_id} hint="Sets the due date on new invoices">
-                            <NativeSelect id="payment_term_id" value={data.payment_term_id} onChange={(e) => setData('payment_term_id', e.target.value)}>
+                            <NativeSelect
+                                id="payment_term_id"
+                                value={data.payment_term_id}
+                                onChange={(e) => setData('payment_term_id', e.target.value)}
+                            >
                                 <option value="">None</option>
                                 {paymentTerms.map((t) => (
                                     <option key={t.id} value={t.id}>
@@ -288,7 +307,7 @@ export default function ContactForm({ type, contact, states, paymentTerms, defau
                                 rows={3}
                                 value={data.notes}
                                 onChange={(e) => setData('notes', e.target.value)}
-                                className="rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                                className="border-input bg-background focus-visible:ring-ring rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-hidden"
                             />
                         </FormField>
                     </div>

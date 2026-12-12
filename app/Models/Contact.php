@@ -25,6 +25,11 @@ class Contact extends Model
 
     public const TYPES = [self::CUSTOMER, self::VENDOR];
 
+    protected $hidden = ['portal_token', 'portal_token_hash'];
+
+    /** Portal fields are not worth a line in the audit log; enabling it is logged separately. */
+    protected $auditExclude = ['portal_token', 'portal_token_hash', 'portal_last_viewed_at'];
+
     protected $fillable = [
         'type', 'contact_type', 'display_name', 'company_name', 'contact_person', 'email', 'phone',
         'gst_treatment', 'gstin', 'pan', 'place_of_supply_id',
@@ -36,6 +41,9 @@ class Contact extends Model
     protected function casts(): array
     {
         return [
+            'portal_token' => 'encrypted',
+            'portal_enabled_at' => 'datetime',
+            'portal_last_viewed_at' => 'datetime',
             'place_of_supply_id' => 'integer',
             'billing_state_id' => 'integer',
             'shipping_state_id' => 'integer',
@@ -86,5 +94,15 @@ class Contact extends Model
         }
 
         return $this->place_of_supply_id ? $this->place_of_supply_id !== $company->state_id : null;
+    }
+
+    public function portalEnabled(): bool
+    {
+        return $this->portal_enabled_at !== null && $this->portal_token !== null;
+    }
+
+    public function portalUrl(): ?string
+    {
+        return $this->portalEnabled() ? route('portal.show', $this->portal_token) : null;
     }
 }

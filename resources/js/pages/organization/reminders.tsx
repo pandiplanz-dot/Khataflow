@@ -69,7 +69,11 @@ export default function Reminders({ rules, placeholders }: { rules: Rule[]; plac
                                         {r.label}
                                     </label>
                                     <div className="text-muted-foreground truncate text-sm">{r.subject}</div>
-                                    {r.sent_count > 0 && <div className="text-muted-foreground text-xs">Sent {r.sent_count} times</div>}
+                                    {r.sent_count > 0 && (
+                                        <div className="text-muted-foreground text-xs">
+                                            Sent {r.sent_count === 1 ? 'once' : `${r.sent_count} times`}
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="flex gap-1">
                                     <Button

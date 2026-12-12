@@ -136,6 +136,11 @@ abstract class ContactController extends Controller implements HasMiddleware
             'paymentTerms' => PaymentTerm::orderBy('days')->get(['id', 'name', 'days']),
             'defaultPaymentTermId' => $defaultTerm,
             'gstTreatments' => config('khataflow.gst_treatments'),
+            'portal' => $contact && static::type() === Contact::CUSTOMER ? [
+                'url' => $contact->portalUrl(),
+                'enabled_at' => $contact->portal_enabled_at?->toIso8601String(),
+                'last_viewed_at' => $contact->portal_last_viewed_at?->toIso8601String(),
+            ] : null,
         ]);
     }
 

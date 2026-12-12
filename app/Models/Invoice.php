@@ -18,6 +18,8 @@ class Invoice extends Model
     /** @use HasFactory<InvoiceFactory> */
     use Auditable, BelongsToCompany, HasFactory;
 
+    protected $auditExclude = ['recurring_invoice_id'];
+
     public const DRAFT = 'draft';
 
     public const SENT = 'sent';
