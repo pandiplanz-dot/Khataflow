@@ -351,5 +351,9 @@ return [
     ],
 
     'logo_max_kb' => 1024,
+    'mcp' => [
+        // The KhataFlow login that Claude acts as when the local MCP server runs.
+        'user_email' => env('MCP_USER_EMAIL'),
+    ],
 
 ];

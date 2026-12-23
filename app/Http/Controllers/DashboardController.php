@@ -6,6 +6,7 @@ use App\Models\Bill;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Services\GstReports;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -16,7 +17,7 @@ use Inertia\Response;
  */
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, GstReports $gst): Response
     {
         if (! $request->user()->can('dashboard.view')) {
             return Inertia::render('dashboard', ['stats' => null]);
@@ -49,8 +50,61 @@ class DashboardController extends Controller
             $fyStart->subYear();
         }
 
+        // "By this day last month", so a part-finished month is compared with the same part of the last one.
+        $lastMonth = [$monthStart->copy()->subMonthNoOverflow()->toDateString(), $today->copy()->subMonthNoOverflow()->toDateString()];
+        $spent = fn (array $between) => number_format(
+            (float) Bill::whereBetween('bill_date', $between)->sum('total') + (float) Expense::whereBetween('expense_date', $between)->sum('total'),
+            2, '.', '',
+        );
+
+        $soon = $today->copy()->addDays(7)->toDateString();
+        $payable = Bill::unpaid()->selectRaw('
+            SUM(CASE WHEN due_date < ? THEN balance_due ELSE 0 END) as late,
+            SUM(CASE WHEN due_date BETWEEN ? AND ? THEN balance_due ELSE 0 END) as soon,
+            SUM(CASE WHEN due_date > ? THEN balance_due ELSE 0 END) as later
+        ', [$today->toDateString(), $today->toDateString(), $soon, $soon])->first();
+
+        $user = $request->user();
+        $drafts = Invoice::where('status', Invoice::DRAFT);
+
         return Inertia::render('dashboard', [
             'stats' => [
+                'today' => $today->toDateString(),
+                'lastMonth' => [
+                    'until' => $lastMonth[1],
+                    'sales' => (string) $issued()->whereBetween('invoice_date', $lastMonth)->sum('total'),
+                    'collected' => (string) Payment::whereBetween('payment_date', $lastMonth)->sum('amount'),
+                    'spent' => $spent($lastMonth),
+                ],
+                'gstThisMonth' => $user->can('reports.view') ? $gst->gstr3b($company, $monthStart, $today)['totalPayable'] : null,
+                'payableAging' => [
+                    ['label' => 'Due after 7 days', 'amount' => (float) $payable->later],
+                    ['label' => 'Due within 7 days', 'amount' => (float) $payable->soon],
+                    ['label' => 'Overdue', 'amount' => (float) $payable->late],
+                ],
+                'todo' => [
+                    'overdueInvoices' => Invoice::overdue()->orderBy('due_date')->orderBy('id')->limit(4)
+                        ->get(['id', 'invoice_number', 'customer_name', 'due_date', 'balance_due', 'status'])
+                        ->map(fn (Invoice $i) => [
+                            'id' => $i->id,
+                            'invoice_number' => $i->invoice_number,
+                            'customer_name' => $i->customer_name,
+                            'balance_due' => (string) $i->balance_due,
+                            'days_late' => (int) $i->due_date->diffInDays($today),
+                        ]),
+                    'drafts' => ['count' => $drafts->count(), 'total' => (string) $drafts->sum('total')],
+                    'billsDue' => $user->can('bills.view')
+                        ? Bill::unpaid()->whereDate('due_date', '<=', $soon)->orderBy('due_date')->orderBy('id')->limit(3)
+                            ->get(['id', 'bill_number', 'vendor_name', 'due_date', 'balance_due', 'status'])
+                            ->map(fn (Bill $b) => [
+                                'id' => $b->id,
+                                'bill_number' => $b->bill_number,
+                                'vendor_name' => $b->vendor_name,
+                                'balance_due' => (string) $b->balance_due,
+                                'days_left' => (int) $today->diffInDays($b->due_date, false),
+                            ])
+                        : [],
+                ],
                 'receivables' => (string) Invoice::unpaid()->sum('balance_due'),
                 'overdue' => (string) Invoice::overdue()->sum('balance_due'),
                 'overdueCount' => Invoice::overdue()->count(),

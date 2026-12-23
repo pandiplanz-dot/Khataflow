@@ -37,6 +37,43 @@ class DashboardAndSettingsTest extends TestCase
             ->has('stats.monthly', 6));
     }
 
+    public function test_dashboard_lists_what_to_do_next_and_compares_with_last_month()
+    {
+        $this->travelTo('2026-12-20');
+        $customer = $this->customer();
+        $invoice = function (string $date, string $due, bool $send = true) use ($customer) {
+            $this->post('/invoices', $this->invoicePayload($customer, ['invoice_date' => $date, 'due_date' => $due]))->assertSessionHasNoErrors();
+            $invoice = Invoice::latest('id')->first();
+            if ($send) {
+                $this->post(route('invoices.mark-sent', $invoice));
+            }
+
+            return $invoice;
+        };
+
+        $late = $invoice('2026-11-10', '2026-12-10');
+        $invoice('2026-11-25', '2027-01-25'); // after 20 Nov, so not part of the comparison
+        $invoice('2026-12-05', '2027-01-05');
+        $invoice('2026-12-06', '2027-01-06', send: false);
+
+        $this->get('/dashboard')->assertInertia(fn ($p) => $p
+            ->where('stats.todo.overdueInvoices', fn ($rows) => count($rows) === 1 && $rows[0]['id'] === $late->id && $rows[0]['days_late'] === 10)
+            ->where('stats.todo.drafts', ['count' => 1, 'total' => '2360.00'])
+            ->where('stats.lastMonth.until', '2026-11-20')
+            ->where('stats.lastMonth.sales', '2360.00')
+            ->where('stats.salesThisMonth', '2360.00')
+            ->where('stats.gstThisMonth', '360.00'));
+    }
+
+    public function test_dashboard_hides_gst_and_bills_from_roles_without_access()
+    {
+        $this->actingAs($this->memberWithRole('Staff'));
+
+        $this->get('/dashboard')->assertOk()->assertInertia(fn ($p) => $p
+            ->where('stats.gstThisMonth', null)
+            ->where('stats.todo.billsDue', []));
+    }
+
     public function test_series_settings_change_the_next_number()
     {
         $this->put(route('invoice-settings.update'), [
