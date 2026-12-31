@@ -10,7 +10,7 @@ import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type Paginated } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { ClipboardList, Plus, Search } from 'lucide-react';
+import { ClipboardList, FileSpreadsheet, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface EstimateRow {
@@ -72,14 +72,21 @@ export default function EstimatesIndex({ estimates, filters, summary }: Props) {
             <Head title="Estimates" />
 
             <div className="space-y-6 px-4 py-6">
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
                     <Heading title="Estimates" description="Quotes for customers. Convert accepted ones into invoices." />
                     {can('estimates.create') && (
-                        <Button asChild className="shrink-0">
-                            <Link href={route('estimates.create')}>
-                                <Plus className="size-4" /> New estimate
-                            </Link>
-                        </Button>
+                        <div className="flex shrink-0 flex-wrap gap-2">
+                            <Button asChild variant="outline">
+                                <Link href={route('estimates.import.create')}>
+                                    <FileSpreadsheet className="size-4" /> Import Excel
+                                </Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href={route('estimates.create')}>
+                                    <Plus className="size-4" /> New estimate
+                                </Link>
+                            </Button>
+                        </div>
                     )}
                 </div>
 

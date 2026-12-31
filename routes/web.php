@@ -30,6 +30,7 @@ use App\Http\Controllers\Sales\EstimateController;
 use App\Http\Controllers\Sales\InvoiceController;
 use App\Http\Controllers\Sales\PaymentController;
 use App\Http\Controllers\Sales\RecurringInvoiceController;
+use App\Http\Controllers\Sales\SalesOrderImportController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -66,6 +67,12 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('items', ItemController::class)->except('show');
         Route::patch('items/{item}/status', [ItemController::class, 'updateStatus'])->name('items.status');
 
+        // Before the resource, or "import" would be taken for an estimate id.
+        Route::controller(SalesOrderImportController::class)->prefix('estimates/import')->name('estimates.import.')->group(function () {
+            Route::get('/', 'create')->name('create');
+            Route::post('/', 'preview')->name('preview');
+            Route::post('save', 'store')->name('store');
+        });
         Route::resource('estimates', EstimateController::class);
 
         Route::resource('recurring-invoices', RecurringInvoiceController::class);
