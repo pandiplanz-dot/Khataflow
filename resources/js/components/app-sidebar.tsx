@@ -64,7 +64,7 @@ const accountantNavItems: NavItem[] = [
 const organizationNavItems: NavItem[] = [
     { title: 'Company', url: '/organization/company', icon: Building2, permission: 'company.manage' },
     { title: 'Users', url: '/organization/users', icon: Users, permission: 'users.view' },
-    { title: 'Roles & permissions', url: '/organization/roles', icon: ShieldCheck, permission: 'roles.view' },
+    // { title: 'Roles & permissions', url: '/organization/roles', icon: ShieldCheck, permission: 'roles.view' },
     { title: 'Payment terms', url: '/organization/payment-terms', icon: CalendarClock, permission: 'company.manage' },
     { title: 'Taxes', url: '/organization/tax-rates', icon: Percent, permission: 'company.manage' },
     { title: 'Units', url: '/organization/units', icon: Ruler, permission: 'company.manage' },

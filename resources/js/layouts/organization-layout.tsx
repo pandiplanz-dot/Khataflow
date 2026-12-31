@@ -9,7 +9,7 @@ import { Link } from '@inertiajs/react';
 const items: NavItem[] = [
     { title: 'Company', url: '/organization/company', permission: 'company.manage' },
     { title: 'Users', url: '/organization/users', permission: 'users.view' },
-    { title: 'Roles & permissions', url: '/organization/roles', permission: 'roles.view' },
+    // { title: 'Roles & permissions', url: '/organization/roles', permission: 'roles.view' },
     { title: 'Payment terms', url: '/organization/payment-terms', permission: 'company.manage' },
     { title: 'Taxes', url: '/organization/tax-rates', permission: 'company.manage' },
     { title: 'Units', url: '/organization/units', permission: 'company.manage' },
